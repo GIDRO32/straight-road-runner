@@ -12,6 +12,9 @@ Untick `includeInDemo` to hide something without deleting it.
    For a unique moveset, subclass `Movement` (e.g. `NinjaMovement : Movement`), override `Update`, `PerformSuperJump`, `OnPunchHit`, … and use it on the prefab instead.
 2. Create ▸ SRR ▸ Character. Set prefab, icon (selection tile + HUD), select artwork (Character Select), menu art (animated, title screen only),
    bio, profile (Speed/Jump grade F–S, Size XS–XL, Weight), gameplay stats and moveset.
+   Each **moveset** entry has a name, icon, description and two control lines: `pcInput` (keyboard, e.g. `Hold S / Down to charge, then C`)
+   and `mobileInput` (touch, e.g. `Punch button`, `Hold the screen`, `Swipe up`). Character Select shows it as
+   `[Icon] Name` / description / `PC: …` / `Mobile: …`; an empty control line is hidden.
    The stats are applied to the prefab when it spawns.
 
 ## Enemy
@@ -139,7 +142,7 @@ Open `MainMenu` and run **Tools ▸ Straight Road Runner ▸ Build Character Sel
 It creates `PanelCollection/CharacterSelect` plus the **Character** button left of the Stage button, and can delete the old `CharacterSelectionScreen`.
 - Left: grid of character `icon`s (no text).
 - Middle: the character's `selectArtwork` and name. (The animated `menuArt` is only used on the title screen.)
-- Right: info wall with **Bio** (`bio` text), **Stats** and **Moveset** (`moveset`: name, input, description, icon).
+- Right: info wall with **Bio** (`bio` text), **Stats** and **Moveset** (`moveset`: icon, name, description, then `PC:` and `Mobile:` controls; the label texts and color are on the `CharacterSelectPanel` component).
 - Stats list: Speed (F–S), Jump (F–S), Size (XS–XL), Weight (Light/Medium/Heavy) from `profile`, and Stamina from `stats.maxStamina`.
   Labels can be renamed on the `CharacterSelectPanel` component.
 - Picking a character saves it immediately and updates the main menu art; **Select** just closes the panel.

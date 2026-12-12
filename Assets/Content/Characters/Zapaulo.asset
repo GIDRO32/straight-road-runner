@@ -47,28 +47,32 @@ MonoBehaviour:
     maxStamina: 130
   moveset:
   - moveName: Run
-    input: A / D or Left / Right
+    icon: {fileID: 0}
     description: Run along the road.
-    icon: {fileID: 0}
+    pcInput: 'A / D or Left / Right'
+    mobileInput: D-Pad Left / Right
   - moveName: Jump
-    input: Space, W or Up
+    icon: {fileID: 0}
     description: Jump.
-    icon: {fileID: 0}
+    pcInput: 'Space, W or Up'
+    mobileInput: D-Pad Up
   - moveName: Punch
-    input: Z
+    icon: {fileID: 0}
     description: Punch enemies, walls and signs in front of you.
-    icon: {fileID: 0}
+    pcInput: Z
+    mobileInput: Punch button
   - moveName: Uppercut
-    input: X
+    icon: {fileID: 0}
     description: Upward strike.
-    icon: {fileID: 0}
+    pcInput: X
+    mobileInput: Uppercut button
   - moveName: Platform Grasp
-    input: C
-    description: Immediately jumps on the nearest platofrm. Drains 70 stamina per
-      second
     icon: {fileID: 0}
-  - moveName: Agressive Scratching
-    input: Hold Shift
-    description: Hold to attack in all direction at the same time. Drains 20 stamina
-      per second
+    description: Pulls Zapaulo onto the nearest platform above him. Drains 70 stamina per second.
+    pcInput: Hold C
+    mobileInput: Hold the screen with two fingers
+  - moveName: Aggressive Scratching
     icon: {fileID: 0}
+    description: Hold to attack in all directions at the same time. Drains 20 stamina per second.
+    pcInput: Hold Shift
+    mobileInput: Hold the screen

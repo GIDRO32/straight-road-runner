@@ -33,14 +33,26 @@ public class CharacterProfile
     public WeightClass weight = WeightClass.Medium;
 }
 
+/// <summary>
+/// One move in Character Select ▸ Moveset, shown as:
+///   [Icon] Move name
+///   Description
+///   PC: keys
+///   Mobile: gesture or button
+/// </summary>
 [System.Serializable]
 public class MoveInfo
 {
     public string moveName;
-    [Tooltip("How to perform it, e.g. \"Z\" or \"Hold S, then C\"")]
-    public string input;
-    [TextArea] public string description;
     public Sprite icon;
+    [TextArea] public string description;
+
+    [Header("Controls")]
+    [Tooltip("Keyboard, e.g. \"Z\" or \"Hold S, then C\". Empty = the PC line is hidden.")]
+    [FormerlySerializedAs("input")]
+    public string pcInput;
+    [Tooltip("Touch screen, e.g. \"Punch button\", \"Hold the screen\" or \"Swipe up\". Empty = the Mobile line is hidden.")]
+    public string mobileInput;
 }
 
 [CreateAssetMenu(fileName = "NewCharacter", menuName = "SRR/Character")]

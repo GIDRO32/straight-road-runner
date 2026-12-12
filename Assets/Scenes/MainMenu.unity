@@ -5045,7 +5045,9 @@ MonoBehaviour:
   staminaLabel: Stamina
   noBioText: No bio yet.
   noMovesText: No moves listed yet.
-  moveNameFormat: '{0}  <color=#FFD04D>[{1}]</color>'
+  pcLabel: PC
+  mobileLabel: Mobile
+  controlsLabelColor: {r: 1, g: 0.82, b: 0.3, a: 1}
   confirmButton: {fileID: 0}
   panelManager: {fileID: 303982146}
   unlockFormat: Unlock ({0} Shards)
