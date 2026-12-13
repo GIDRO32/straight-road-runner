@@ -3,8 +3,9 @@ using UnityEngine;
 /// <summary>
 /// Zapaulo's moveset. Put this on Zapaulo's prefab instead of Movement.
 /// Keeps Run, Jump, Punch (Z) and Uppercut (X) from Movement; has no Super Run, Duck, Super Jump or Air Dash.
-/// - Aggressive Scratching (hold Shift): all-around hitbox, drains stamina per second.
-/// - Platform Grasp (hold C): pulls Zapaulo onto the nearest platform above him, drains stamina per second.
+/// - Aggressive Scratching (hold Shift / hold a finger on the screen): all-around hitbox, drains stamina per second.
+/// - Platform Grasp (hold C / hold two fingers on the screen): pulls Zapaulo onto the nearest platform above him,
+///   drains stamina per second.
 ///
 /// Animator parameters used on top of Movement's (XSpeed, YHeight, IsJumping, IsStunned, TriggerPunch, TriggerUppercut):
 /// IsScratching (bool), IsGrasping (bool).
@@ -83,7 +84,8 @@ public class ZapauloMovement : Movement
 
     private void HandleScratching()
     {
-        bool wantsToScratch = Input.GetKey(scratchKey) && !isPunching && !isUppercutting && HasStamina;
+        bool scratchHeld = Input.GetKey(scratchKey) || GameInput.Held(GameControl.Hold);
+        bool wantsToScratch = scratchHeld && !isPunching && !isUppercutting && HasStamina;
 
         if (wantsToScratch && !isScratching) StartScratching();
         else if (!wantsToScratch && isScratching) StopScratching();
@@ -138,13 +140,14 @@ public class ZapauloMovement : Movement
     {
         if (!isGrasping)
         {
-            if (Input.GetKeyDown(graspKey) && HasStamina)
+            if ((Input.GetKeyDown(graspKey) || GameInput.Pressed(GameControl.TwoFingerHold)) && HasStamina)
                 TryStartGrasp();
             return;
         }
 
         // Let go, out of stamina, or the platform broke / scrolled away: stop where he is and fall
-        if (!Input.GetKey(graspKey) || !HasStamina || graspTarget == null || !graspTarget.enabled)
+        bool graspHeld = Input.GetKey(graspKey) || GameInput.Held(GameControl.TwoFingerHold);
+        if (!graspHeld || !HasStamina || graspTarget == null || !graspTarget.enabled)
         {
             CancelGrasp();
             return;

@@ -138,16 +138,12 @@ public class Movement : MonoBehaviour
 
     // ===== MOVES (override or skip these in a character's own Movement subclass) =====
 
-    protected float ReadHorizontalInput()
-    {
-        if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) return -1f;
-        if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) return 1f;
-        return 0f;
-    }
+    // Keyboard and touch both come through GameInput (D-Pad / A, D, arrows)
+    protected float ReadHorizontalInput() => GameInput.Horizontal;
 
     protected virtual void HandleDuckAndSuperJump()
     {
-        bool holdingDown = Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow);
+        bool holdingDown = GameInput.Held(GameControl.Down);
 
         // Duck & Charge SuperJump
         if (holdingDown && isOnGround && !isDucking)
@@ -184,7 +180,9 @@ public class Movement : MonoBehaviour
         }
 
         // Perform SuperJump
-        if (Input.GetKeyDown(KeyCode.C) && canSuperJump && isOnGround && isDucking)
+        // Keyboard: C. Touch: swipe up while ducking with the D-Pad
+        bool superJumpPressed = Input.GetKeyDown(KeyCode.C) || GameInput.Pressed(GameControl.SwipeUp);
+        if (superJumpPressed && canSuperJump && isOnGround && isDucking)
         {
             if (playerData != null && playerData.currentStamina >= 30f)
             {
@@ -199,7 +197,8 @@ public class Movement : MonoBehaviour
 
     protected virtual void HandleSuperRun()
     {
-        isSuperRunning = Input.GetKey(KeyCode.LeftShift) && isOnGround;
+        // Keyboard: hold Shift. Touch: hold a finger on the screen
+        isSuperRunning = (Input.GetKey(KeyCode.LeftShift) || GameInput.Held(GameControl.Hold)) && isOnGround;
         animator.SetBool("IsSuperRunning", isSuperRunning);
 
         // ✅ Control both trail and particles
@@ -217,7 +216,7 @@ public class Movement : MonoBehaviour
 
     protected virtual void HandleJump(float horizontalInput)
     {
-        if ((Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow)) && isOnGround)
+        if (GameInput.Pressed(GameControl.Up) && isOnGround) // Space / W / Up, or D-Pad Up
         {
             float jumpSpeed = isSuperRunning ? superRunSpeed : runSpeed;
             rb.velocity = new Vector2(horizontalInput * jumpSpeed, jumpHeight);
@@ -231,8 +230,8 @@ public class Movement : MonoBehaviour
 
     protected virtual void HandleAttacks()
     {
-        // Punching
-        if (Input.GetKeyDown(KeyCode.Z) && CanAttack)
+        // Punching (Z / Punch button)
+        if (GameInput.Pressed(GameControl.Punch) && CanAttack)
         {
             isPunching = true;
             punchHitSomething = false;
@@ -241,8 +240,8 @@ public class Movement : MonoBehaviour
             soundEffects?.PlayWhoosh();
         }
 
-        // Uppercutting
-        if (Input.GetKeyDown(KeyCode.X) && CanAttack)
+        // Uppercutting (X / Uppercut button)
+        if (GameInput.Pressed(GameControl.Uppercut) && CanAttack)
         {
             isUppercutting = true;
             uppercutHitSomething = false;
@@ -250,15 +249,42 @@ public class Movement : MonoBehaviour
             runSpeed -= uppercutSpeedReduction;
             soundEffects?.PlayWhoosh();
         }
+
+        // Low Kick (V / Low Kick button)
+        if (GameInput.Pressed(GameControl.LowKick) && CanAttack)
+            LowKick();
+    }
+
+    /// <summary>
+    /// Low Kick: the key and the button are there, the move itself comes with its sprites and animation.
+    /// Override per character (or fill in here) once the animation exists.
+    /// </summary>
+    protected virtual void LowKick()
+    {
     }
 
     protected virtual void HandleAirDash(float horizontalInput)
     {
-        if (!isOnGround && (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.D) ||
-                Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.RightArrow)))
+        // Touch: swipe left / right in the air dashes at once
+        if (!isOnGround && (GameInput.Pressed(GameControl.SwipeLeft) || GameInput.Pressed(GameControl.SwipeRight)))
+        {
+            float direction = GameInput.Pressed(GameControl.SwipeLeft) ? -1f : 1f;
+            if (playerData.currentStamina >= 5 && Time.time - lastDashTime > dashCooldown)
+            {
+                playerData.currentStamina = Mathf.Max(0, playerData.currentStamina - 5f);
+                playerData.UpdateStaminaUI();
+                StartCoroutine(SideDash(direction));
+            }
+            return;
+        }
+
+        // Keyboard: double-tap left / right in the air (not the D-Pad: sliding the thumb would dash by accident)
+        bool leftPressed = Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow);
+        bool rightPressed = Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow);
+        if (!isOnGround && (leftPressed || rightPressed))
         {
             float currentTime = Time.time;
-            KeyCode currentKey = Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow) ? KeyCode.A : KeyCode.D;
+            KeyCode currentKey = leftPressed ? KeyCode.A : KeyCode.D;
 
             if (lastKey == currentKey && currentTime - lastInputTime < 0.25f && playerData.currentStamina >= 5)
             {
@@ -318,10 +344,7 @@ public class Movement : MonoBehaviour
         // Only allow movement if not ducking
         if (!isDucking)
         {
-            if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow))
-                horizontalInput = -1f;
-            else if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow))
-                horizontalInput = 1f;
+            horizontalInput = GameInput.Horizontal;
         }
 
         if (horizontalInput < 0)

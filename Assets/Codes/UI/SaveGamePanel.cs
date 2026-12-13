@@ -37,7 +37,8 @@ public class SaveGamePanel : MonoBehaviour
         if (passwordInput != null) passwordInput.text = "";
         if (confirmInput != null) confirmInput.text = "";
         if (warningText != null) warningText.text = warning;
-        if (openFolderButton != null) openFolderButton.gameObject.SetActive(!NativeFileDialog.IsSupported);
+        // No file browser to open on phones
+        if (openFolderButton != null) openFolderButton.gameObject.SetActive(!NativeFileDialog.IsSupported && !Application.isMobilePlatform);
         SetStatus("", Color.white);
     }
 

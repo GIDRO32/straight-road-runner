@@ -245,6 +245,44 @@ The existing sliders and buttons are moved, not rebuilt, so their wiring stays. 
   (or your property); `GameSettings.Changed` fires when it flips.
 - Running **Build Tasks, Shop and Save UI** afterwards only rewires the Save / Load / How to play? buttons in their rows.
 
+## Android / touch controls
+**Building**: install *Android Build Support* (with OpenJDK and Android SDK & NDK) in Unity Hub, then
+**File ▸ Build Settings ▸ Android ▸ Switch Platform** and **Build**. Already set in Player Settings: landscape only,
+package `com.geedro.straightroadrunner`, IL2CPP with ARMv7 + ARM64 (Google Play needs 64-bit).
+On phones the game runs at 60 FPS and the screen doesn't dim (`MobilePlatformSetup`).
+
+**Input**: movement scripts read `GameInput` instead of `Input`, so keys and touch work the same way:
+`GameInput.Held(GameControl.Punch)`, `GameInput.Pressed(GameControl.SwipeUp)`, `GameInput.Horizontal`.
+| Control | Keyboard | Touch |
+|---|---|---|
+| Left / Right / Up (jump) / Down | A D W S, arrows, Space | 8-way D-Pad (bottom left; slide between arrows, diagonals press two) |
+| Punch / Uppercut / Low Kick | Z / X / V | buttons (bottom right) |
+| Special 1–3 | (the character's own keys) | the character's extra buttons |
+| SwipeLeft/Right/Up/Down | – | quick swipe on the free part of the screen |
+| Hold / TwoFingerHold | – | one / two fingers held still on the free part of the screen |
+Placeholder Man: Hold = Super Run, swipe up while ducking = Super Jump, swipe left/right in the air = Air Dash.
+Zapaulo: Hold = Aggressive Scratching, two-finger hold = Platform Grasp.
+**Low Kick** has its key and button but does nothing yet: fill in `Movement.LowKick()` (or override it per character)
+once the animation exists.
+
+**TouchControls** is built in code when the player appears, only on phones. Touches that start on real UI (Pause,
+open panels) are left alone; the controls hide while paused and after game over.
+Settings in **ContentDatabase ▸ Mobile Controls**:
+- Icons: `buttonSprite` (round background), `dpadArrowIcon` (pointing up; turned for the others), `punchIcon`,
+  `uppercutIcon`, `lowKickIcon`. Empty = a placeholder (plain circle / triangle / the move's name).
+- Colors, layout (D-Pad center from the bottom left; buttons from the bottom right, x negative; 1920x1080 reference,
+  inside the notch-free safe area) and gestures (`holdDelay` 0.2 s, `holdTolerance`, `swipeDistance`, `swipeMaxTime`).
+- `showInEditor`: test the controls in Play mode with the mouse as one finger (Unity Remote gives real multi-touch).
+**Extra buttons for a character**: Character asset ▸ Mobile ▸ `mobileButtons` (label, icon) fill slots Special 1–3;
+read them in that character's Movement with `GameInput.Pressed(GameControl.Special1)`.
+
+**Music on Android**: StreamingAssets is packed inside the app, where folders can't be listed, so MusicManager reads
+`StreamingAssets/music_index.txt`. It's rewritten automatically before every build (and with
+**Tools ▸ Straight Road Runner ▸ Update Music Index**), so just drop songs into the folders as before.
+
+**Saves on Android**: Save / Load use the in-game file list (the "open folder" button is hidden on phones).
+The intro says "Tap to Start" on phones (`IntroControl ▸ mobileInstructions`).
+
 ## Tasks, shop and save UI
 Open `MainMenu` and run **Tools ▸ Straight Road Runner ▸ Build Tasks, Shop and Save UI**, then save the scene.
 - The main menu's **How to play?** button becomes **Tasks** (task list with progress bars, Shard balance, Epic Sign shop).

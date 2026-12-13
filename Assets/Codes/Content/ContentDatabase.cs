@@ -39,6 +39,10 @@ public class ContentDatabase : ScriptableObject
     [Tooltip("Collectible Dust in every stage (DustSpawner). CollectDust tasks pay for it.")]
     public DustSettings dust = new DustSettings();
 
+    [Header("Mobile Controls")]
+    [Tooltip("Touch controls on phones: icons (empty = placeholders), colors, layout and gesture feel")]
+    public MobileControlsSettings mobileControls = new MobileControlsSettings();
+
     private static ContentDatabase instance;
 
     public static ContentDatabase Instance

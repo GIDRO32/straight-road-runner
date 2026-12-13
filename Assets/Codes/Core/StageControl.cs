@@ -258,6 +258,9 @@ public class StageControl : MonoBehaviour
         if (survival == null) survival = gameObject.AddComponent<SurvivalTimer>();
         survival.Begin();
 
+        // Touch controls on phones (built in code; nothing on PC)
+        TouchControls.Create(GameSession.SelectedCharacter);
+
         playerSpawned = true;
         enemyTimer = 0f;
         firstEnemySpawned = false;   // RESET on new game

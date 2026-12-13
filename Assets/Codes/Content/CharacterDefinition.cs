@@ -55,6 +55,16 @@ public class MoveInfo
     public string mobileInput;
 }
 
+/// <summary>An extra touch button for a move that needs one (e.g. a projectile). Most moves use gestures instead.</summary>
+[System.Serializable]
+public class MobileButtonInfo
+{
+    [Tooltip("Shown on the button while there's no icon")]
+    public string label;
+    [Tooltip("Empty = the label on a plain button")]
+    public Sprite icon;
+}
+
 [CreateAssetMenu(fileName = "NewCharacter", menuName = "SRR/Character")]
 public class CharacterDefinition : ContentDefinition
 {
@@ -74,4 +84,9 @@ public class CharacterDefinition : ContentDefinition
     [Header("Gameplay")]
     public CharacterStats stats = new CharacterStats();
     public MoveInfo[] moveset;
+
+    [Header("Mobile")]
+    [Tooltip("Extra touch buttons, in order: Special 1, 2, 3 (GameControl.Special1-3, read them in the character's Movement). " +
+             "The base buttons (D-Pad, Punch, Uppercut, Low Kick) and the gestures are always there.")]
+    public MobileButtonInfo[] mobileButtons;
 }
