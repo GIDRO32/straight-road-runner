@@ -136,6 +136,14 @@ It's paused during boss fights.
 Once all are at their limits, the endgame starts: platforms speed up by `endgameSpeedStep` every `endgameInterval` seconds.
 Each nudge is logged in the Console (`DifficultyManager > Log Changes`).
 
+**Difficulty messages**: each nudge also shows a line in the upper middle of the screen ("Enemies appear more often!",
+"More Fragile Platforms!", "Bosses get tougher!"), which pops in and slowly fades out. The texts per value are in
+`DifficultyManager.Initialize` (first = value goes up, second = goes down; platform/obstacle names come from their assets);
+the endgame lines are `endgameStartMessage` / `endgameMessage` on the DifficultyManager.
+`DifficultyMessageHud` is added automatically; its colour, size, position, hold and fade times can be changed on it
+in Play mode (or put one in the scene and assign your own TMP text as `label`).
+Players turn them off in **Settings ▸ Gameplay ▸ Difficulty Messages** (saved in PlayerPrefs, see `GameSettings`).
+
 ## Leaderboards (Unity Gaming Services)
 - Link the project: **Edit ▸ Project Settings ▸ Services**, then select or create a Unity Cloud project.
 - In the dashboard (Leaderboards), create the board `global` plus one per stage id (`sketchy_road`, `chaos_mode`, …),
@@ -184,7 +192,7 @@ Testing: **Tools ▸ Straight Road Runner ▸ Progress ▸ Add 10 Shards / Reset
   Locked tiles get a lock and the price. Click a locked tile to look at it (the price turns into "Unlock?"),
   click it again to buy it. If the panel has a Select / Play button assigned, it also turns into **Unlock (N Shards)**.
   Locked content can be looked at but not picked, and a locked saved selection falls back to the default.
-- **Tasks**: assets in `Assets/Content/Tasks`, Create ▸ SRR ▸ Task. `type` (ScorePoints, DefeatEnemy, DestroyWall, SurviveHighway, CollectDust),
+- **Tasks**: assets in `Assets/Content/Tasks`, Create ▸ SRR ▸ Task. `type` (ScorePoints, DefeatEnemy, DestroyWall, SurviveHighway, CollectDust, SurviveTime),
   `targets` (which enemies / bosses / obstacles count; empty = any), `goal`, `rewardShards`, `repeatable`
   (the counter resets after paying out, leftover progress carries over). They show up in the Tasks panel automatically.
   Score, kills (enemies and bosses) and walls are already reported; for a new kind of task add a `TaskType`
@@ -204,6 +212,26 @@ StageControl object when the player appears).
 - Touching it collects it: **Dust Collector** task (CollectDust, 20 Dust = 1 Shard, repeatable) and `RunInfo.dustCollected`.
   `DustCollectible.Collected` fires for anything else that wants to count it (e.g. a HUD counter).
 - Testing: in Play mode right-click the DustSpawner component ▸ **Spawn Dust Now**. Untick `enabled` to turn Dust off.
+
+## Survivor task
+**Survivor** (SurviveTime): survive 600 seconds in total, every run adds up (1 Shard, repeatable).
+`SurvivalTimer` (added to StageControl when the player appears) reports each whole second alive until game over;
+pausing stops it. The Tasks panel shows time tasks as minutes:seconds (5:12 / 10:00).
+`RunInfo.secondsSurvived` holds this run's seconds.
+
+## Settings panel
+Open `MainMenu` and run **Tools ▸ Straight Road Runner ▸ Build Scrollable Settings**, then save the scene.
+The Settings frame becomes a scrolling list (mouse wheel / drag / scrollbar) with sections:
+**Audio** (the two sliders), **Gameplay** (Difficulty Messages: On/Off), **Progress** (Save / Load),
+**Info** (Upcoming Features / How to play?) and **Credits** (edit `CreditsText`).
+The existing sliders and buttons are moved, not rebuilt, so their wiring stays. Ctrl+Z undoes it.
+- **Add a section**: in `Settings/MainFrame/Settings/SettingsScroll/Viewport/Content`, duplicate a header and a row (Ctrl+D)
+  and drag them where you want; the list re-lays itself out. A row's height is its Layout Element's Preferred Height,
+  and the things inside keep their x position.
+- **Add an on/off option**: add a key + property to `GameSettings`, duplicate `DifficultyMessagesToggle` and set
+  the `SettingToggle`'s Setting Key, Label and Default Value. Read it in code with `GameSettings.GetBool(key, default)`
+  (or your property); `GameSettings.Changed` fires when it flips.
+- Running **Build Tasks, Shop and Save UI** afterwards only rewires the Save / Load / How to play? buttons in their rows.
 
 ## Tasks, shop and save UI
 Open `MainMenu` and run **Tools ▸ Straight Road Runner ▸ Build Tasks, Shop and Save UI**, then save the scene.

@@ -6,7 +6,8 @@ public enum TaskType
     DefeatEnemy,  // Enemies or bosses defeated
     DestroyWall,  // Walls destroyed
     SurviveHighway, // Highway Runs survived (still alive when the highway song ends)
-    CollectDust     // Dust collected
+    CollectDust,    // Dust collected
+    SurviveTime     // Seconds alive, added up over every run
 }
 
 /// <summary>

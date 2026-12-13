@@ -253,6 +253,11 @@ public class StageControl : MonoBehaviour
         if (dust == null) dust = gameObject.AddComponent<DustSpawner>();
         dust.Begin(this);
 
+        // Seconds alive count toward the "Survive" task
+        SurvivalTimer survival = GetComponent<SurvivalTimer>();
+        if (survival == null) survival = gameObject.AddComponent<SurvivalTimer>();
+        survival.Begin();
+
         playerSpawned = true;
         enemyTimer = 0f;
         firstEnemySpawned = false;   // RESET on new game

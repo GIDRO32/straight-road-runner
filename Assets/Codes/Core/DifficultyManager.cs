@@ -9,6 +9,7 @@ using UnityEngine;
 /// Paused during the Intense phase (boss fights and Highway Runs).
 /// When everything has reached its limit, the endgame starts: platforms keep speeding up.
 /// All numbers live on the stage asset, so each stage can ramp differently.
+/// Every nudge fires DifficultyChanged with a line for the player (shown by DifficultyMessageHud).
 /// </summary>
 public class DifficultyManager : MonoBehaviour
 {
@@ -24,6 +25,15 @@ public class DifficultyManager : MonoBehaviour
     [Tooltip("Log every nudge to the Console")]
     public bool logChanges = true;
 
+    [Header("Messages")]
+    [Tooltip("Shown once, when every value has reached its limit")]
+    public string endgameStartMessage = "Maximum difficulty! Platforms keep speeding up!";
+    [Tooltip("Shown at every endgame speed-up after that")]
+    public string endgameMessage = "Platforms speed up!";
+
+    /// <summary>Fired with a line for the player each time the difficulty goes up.</summary>
+    public static event Action<string> DifficultyChanged;
+
     /// <summary>One value DifficultyManager can nudge.</summary>
     private class Track
     {
@@ -31,6 +41,9 @@ public class DifficultyManager : MonoBehaviour
         public DifficultyRange range;
         public Func<float> get;
         public Action<float> set;
+        public string messageUp;   // When the value grows (step > 0)
+        public string messageDown; // When it shrinks (step < 0)
+        public string Message => range != null && range.step < 0f ? messageDown : messageUp;
 
         public bool IsMaxed => range == null || range.IsMaxed(get());
         public void Step() => set(range.Next(get()));
@@ -50,7 +63,14 @@ public class DifficultyManager : MonoBehaviour
         if (Instance == null)
             Instance = this;
         else
+        {
             Destroy(gameObject);
+            return;
+        }
+
+        // The on-screen difficulty messages (built at runtime, no scene setup)
+        if (FindObjectOfType<DifficultyMessageHud>() == null)
+            gameObject.AddComponent<DifficultyMessageHud>();
 
         isDifficultyProgressing = false;
     }
@@ -69,32 +89,52 @@ public class DifficultyManager : MonoBehaviour
         if (stageControl == null) return;
         StageControl sc = stageControl;
 
-        Add("Platform interval", pacing.platformInterval, () => sc.platformSpawnInterval, v => sc.platformSpawnInterval = v);
-        Add("Platform lane chance", pacing.platformLaneChance, () => sc.currentPlatformSpawnChance, v => sc.currentPlatformSpawnChance = v);
-        Add("Enemy interval", pacing.enemyInterval, () => sc.enemySpawnInterval, v => sc.enemySpawnInterval = v);
-        Add("Enemy chance", pacing.enemyChance, () => sc.enemySpawnChance, v => sc.enemySpawnChance = v);
-        Add("Max enemies", pacing.maxEnemies, () => sc.maxEnemies, v => sc.maxEnemies = Mathf.RoundToInt(v));
-        Add("Boss max health", pacing.bossMaxHealth, () => sc.bossMaxHealth, v => sc.bossMaxHealth = Mathf.RoundToInt(v));
+        // Messages: first one when the value grows, second when it shrinks (a smaller interval = more often)
+        Add("Platform interval", pacing.platformInterval, () => sc.platformSpawnInterval, v => sc.platformSpawnInterval = v,
+            "Platforms appear less often!", "Platforms appear more often!");
+        Add("Platform lane chance", pacing.platformLaneChance, () => sc.currentPlatformSpawnChance, v => sc.currentPlatformSpawnChance = v,
+            "More platforms at once!", "Fewer platforms at once!");
+        Add("Enemy interval", pacing.enemyInterval, () => sc.enemySpawnInterval, v => sc.enemySpawnInterval = v,
+            "Enemies appear less often!", "Enemies appear more often!");
+        Add("Enemy chance", pacing.enemyChance, () => sc.enemySpawnChance, v => sc.enemySpawnChance = v,
+            "Enemies are more likely to appear!", "Enemies are less likely to appear!");
+        Add("Max enemies", pacing.maxEnemies, () => sc.maxEnemies, v => sc.maxEnemies = Mathf.RoundToInt(v),
+            "More enemies at once!", "Fewer enemies at once!");
+        Add("Boss max health", pacing.bossMaxHealth, () => sc.bossMaxHealth, v => sc.bossMaxHealth = Mathf.RoundToInt(v),
+            "Bosses get tougher!", "Bosses get weaker!");
 
         foreach (var spawn in sc.PlatformSpawns)
         {
             var s = spawn;
-            Add($"{Name(s.definition)} platform chance", s.range, () => s.chance, v => s.chance = v);
+            string name = Name(s.definition);
+            Add($"{name} platform chance", s.range, () => s.chance, v => s.chance = v,
+                $"More {Plural(name)}!", $"Fewer {Plural(name)}!");
         }
         foreach (var spawn in sc.ObstacleSpawns)
         {
             var s = spawn;
-            Add($"{Name(s.definition)} chance", s.range, () => s.chance, v => s.chance = v);
+            string name = Name(s.definition);
+            Add($"{name} chance", s.range, () => s.chance, v => s.chance = v,
+                $"More {Plural(name)}!", $"Fewer {Plural(name)}!");
         }
     }
 
-    private void Add(string name, DifficultyRange range, Func<float> get, Action<float> set)
+    private void Add(string name, DifficultyRange range, Func<float> get, Action<float> set, string messageUp, string messageDown)
     {
         if (range == null || range.step == 0f) return; // Constant: nothing to ramp
-        tracks.Add(new Track { name = name, range = range, get = get, set = set });
+        tracks.Add(new Track { name = name, range = range, get = get, set = set, messageUp = messageUp, messageDown = messageDown });
     }
 
     private static string Name(ContentDefinition definition) => definition != null ? definition.DisplayName : "?";
+
+    // "Wall" -> "Walls", "Fragile Platform" -> "Fragile Platforms"
+    private static string Plural(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return name;
+        if (name.EndsWith("s") || name.EndsWith("x") || name.EndsWith("ch") || name.EndsWith("sh")) return name + "es";
+        if (name.EndsWith("y") && name.Length > 1 && "aeiou".IndexOf(name[name.Length - 2]) < 0) return name.Substring(0, name.Length - 1) + "ies";
+        return name + "s";
+    }
 
     void Update()
     {
@@ -128,6 +168,7 @@ public class DifficultyManager : MonoBehaviour
         {
             allLimitsReached = true;
             Debug.Log("ALL DIFFICULTY LIMITS REACHED! Entering endgame difficulty mode - platform speed will increase infinitely!");
+            DifficultyChanged?.Invoke(endgameStartMessage);
             return;
         }
 
@@ -137,6 +178,7 @@ public class DifficultyManager : MonoBehaviour
 
         if (logChanges)
             Debug.Log($"Difficulty: {track.name} → {track.get():0.##}");
+        DifficultyChanged?.Invoke(track.Message);
     }
 
     // Endgame: keep making platforms faster (in whichever direction they scroll)
@@ -148,6 +190,7 @@ public class DifficultyManager : MonoBehaviour
 
         if (logChanges)
             Debug.Log($"ENDGAME: Platform speed → {stageControl.platformScrollSpeed:F2} (increasing every {pacing.endgameInterval}s)");
+        DifficultyChanged?.Invoke(endgameMessage);
     }
 
     // Call this when an Intense phase (boss fight / Highway Run) starts

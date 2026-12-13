@@ -329,6 +329,17 @@ public static class ProgressionUiBuilder
             return;
         }
 
+        // Settings was made scrollable (Build Scrollable Settings): the buttons live in its rows, just rewire them
+        Transform scroll = group.Find("SettingsScroll");
+        if (scroll != null)
+        {
+            Transform tutorialRoot = refs.panelCollection.Find("Tutorial");
+            RewireSettingsButton(scroll, "TutorialButton", tutorialLabel, tutorialRoot != null ? tutorialRoot.GetComponent<PanelManager>() : null);
+            RewireSettingsButton(scroll, "SaveButton", null, saveManager);
+            RewireSettingsButton(scroll, "LoadButton", null, loadManager);
+            return;
+        }
+
         foreach (string name in new[] { "TutorialButton", "SaveButton", "LoadButton" })
             DestroyIfExists(group.Find(name));
 
@@ -351,6 +362,42 @@ public static class ProgressionUiBuilder
 
         if (tutorialManager == null)
             Debug.LogWarning("Couldn't find PanelCollection/Tutorial; wire the Settings tutorial button yourself.");
+    }
+
+    private static void RewireSettingsButton(Transform root, string name, string label, PanelManager opens)
+    {
+        Transform t = FindDeep(root, name);
+        Button button = t != null ? t.GetComponent<Button>() : null;
+        if (button == null)
+        {
+            Debug.LogWarning($"Settings has no {name}; add it to the scrollable Settings yourself.");
+            return;
+        }
+
+        Undo.RecordObject(button, "Rewire " + name);
+        for (int i = button.onClick.GetPersistentEventCount() - 1; i >= 0; i--)
+            if (button.onClick.GetPersistentTarget(i) is PanelManager || button.onClick.GetPersistentTarget(i) == null)
+                UnityEventTools.RemovePersistentListener(button.onClick, i);
+        if (opens != null) UnityEventTools.AddPersistentListener(button.onClick, opens.OpenPanel);
+        EditorUtility.SetDirty(button);
+
+        TMP_Text text = label != null ? t.GetComponentInChildren<TMP_Text>(true) : null;
+        if (text != null)
+        {
+            Undo.RecordObject(text, "Rename " + name);
+            text.text = label;
+        }
+    }
+
+    private static Transform FindDeep(Transform root, string name)
+    {
+        foreach (Transform child in root)
+        {
+            if (child.name == name) return child;
+            Transform found = FindDeep(child, name);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     private static void SettingsButton(Transform parent, Transform styleSource, string name, string label, Vector2 pos, Vector2 size, PanelManager opens)

@@ -37,8 +37,15 @@ public class TaskRowView : MonoBehaviour
             descriptionText.text = text;
         }
         if (progressFill != null) progressFill.fillAmount = task.goal > 0 ? Mathf.Clamp01((float)progress / task.goal) : 0f;
-        if (progressText != null) progressText.text = finished ? "Done!" : $"{progress:N0} / {task.goal:N0}";
+        if (progressText != null) progressText.text = finished ? "Done!" : $"{Amount(task, progress)} / {Amount(task, task.goal)}";
         if (rewardText != null) rewardText.text = $"+{task.rewardShards}";
         if (rewardIcon != null && ContentDatabase.Instance != null) rewardIcon.sprite = ContentDatabase.Instance.shardIcon;
+    }
+
+    // Time tasks read as minutes:seconds (5:12 / 10:00), the rest as numbers
+    private static string Amount(TaskDefinition task, long value)
+    {
+        if (task.type == TaskType.SurviveTime) return $"{value / 60}:{value % 60:00}";
+        return value.ToString("N0");
     }
 }

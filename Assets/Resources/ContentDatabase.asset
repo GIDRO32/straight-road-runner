@@ -45,6 +45,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 99e54ce6e5be40afafd0e49fcb5c205a, type: 2}
   - {fileID: 11400000, guid: 2ccf2becac954c5fbfe7f06a602fc57d, type: 2}
   - {fileID: 11400000, guid: aa8db14e794c4d75a216c4a5949c3036, type: 2}
+  - {fileID: 11400000, guid: 7a5efb87b8274e77b1638c01bf5a1dd6, type: 2}
   shardIcon: {fileID: 21300000, guid: 549776cd1ff7a264390415ea3b86183c, type: 3}
   lockIcon: {fileID: 21300000, guid: b991aca048959b340a5c4874e8cb36c6, type: 3}
   epicSignIcon: {fileID: 21300000, guid: b76ca3ce4889d9946a177db8b238fd9b, type: 3}
