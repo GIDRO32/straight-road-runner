@@ -231,7 +231,7 @@ public class StageControl : MonoBehaviour
         return WeightedRandom.Pick(enemyPool, e => e.prefab != null ? e.spawnWeight : 0f);
     }
 
-    // Used by BossDirector during boss fights
+    // Used by BossDirector during boss fights (not during Highway Run: enemies keep coming)
     public void SetEnemySpawningPaused(bool paused)
     {
         enemySpawningPaused = paused;
@@ -255,7 +255,7 @@ public class StageControl : MonoBehaviour
     }
     void HandlePlatformSpawning()
     {
-        platformTimer += Time.deltaTime;
+        platformTimer += Time.deltaTime * WorldSpeed.SpawnRateMultiplier; // Faster during Highway Run, so the gaps stay the same
         if (platformTimer >= platformSpawnInterval)
         {
             int count = Random.Range(minPlatformsCount, maxPlatformsCount);

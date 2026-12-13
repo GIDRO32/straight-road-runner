@@ -42,14 +42,31 @@ Untick `includeInDemo` to hide something without deleting it.
 ## Boss
 Same as an enemy, but the script derives from `BossBase` and the asset is Create ▸ SRR ▸ Boss.
 Bosses don't go in stage lists: `BossDirector` (added automatically to the StageControl object) runs the fights:
-- A fight starts **whenever a regular song ends** (`MusicManager.TrackFinished`). Without music it falls back to every `fallbackInterval` seconds.
+- **Whenever a regular song ends** (`MusicManager.TrackFinished`) the **Intense phase** starts: a boss fight, or a
+  **Highway Run** (see below) with `highwayChance` (0.5). Without music it falls back to every `fallbackInterval` seconds.
 - Stage difficulty and normal enemy spawning freeze, the music switches to `Music/Intense` (or the boss's `musicFolder`)
   and keeps playing until the boss is defeated. A red warning with the boss's `title` fades in and out, then a random boss
   (respecting `allowedStages` and `minRunTimeSeconds`) is summoned. Its health bar and `icon` appear in the bottom right corner (`BossHud`, built at runtime).
 - **Health**: every boss gets the stage's current **Boss Max Health** (`pacing.bossMaxHealth`, default 50 → 200, +10 per nudge);
   it's one of the values DifficultyManager raises during the regular phase. The boss asset's own health is only a fallback.
 - Defeating it brings back the stage music and resumes everything; the end of the next song brings the next boss.
-- Testing: in Play mode right-click the BossDirector component ▸ **Start Boss Fight Now**.
+- Testing: in Play mode right-click the BossDirector component ▸ **Start Boss Fight Now** / **Start Highway Run Now** /
+  **End Highway Run Now** / **Start Intense Phase Now (random)**.
+
+## Highway Run
+The other Intense phase. `HighwayRun` is added next to `BossDirector`; all its numbers and texts are on that component.
+- Starts with the red **"Warning! You're entering the highway. Movement speed increased."** while platforms, backgrounds,
+  the floor and decorations smoothly speed up to `speedMultiplier` (1.5×) over `speedUpTime`, and platform rows spawn
+  `spawnRateMultiplier` (1.5×) as often, so the gaps between them stay the same.
+- Plays the Intense music and **ends when that song ends**: the blue **"You're now leaving the highway. Regular speed restored."**
+  while everything slows back down over `slowDownTime`. Without music it lasts `highwayFallbackDuration` (BossDirector).
+- Difficulty doesn't change during it (the endgame speed-up pauses too), but **enemies keep spawning**.
+- Surviving it counts toward `SurviveHighway` tasks (**Highway Survivor**: 10 runs = 1 Shard) and `RunInfo.highwaysSurvived`.
+- Untick `highwayEnabled` on a stage to always get boss fights there. When no boss can appear (none allowed yet,
+  or `bossesEnabled` off), the Intense phase is always a Highway Run.
+- How it works: everything scrolling with `ScrollingObject` multiplies its speed by `WorldSpeed.Multiplier`, and
+  StageControl's platform timer runs `WorldSpeed.SpawnRateMultiplier` times as fast. Objects you want to speed up
+  with the highway only need a `ScrollingObject` (enemies don't; Smoke Hounds ride their platforms anyway).
 
 Damaging a boss:
 - Punches on its `hurtboxes` deal `punchDamage` (bosses usually sit where punching is hard).
@@ -167,7 +184,7 @@ Testing: **Tools ▸ Straight Road Runner ▸ Progress ▸ Add 10 Shards / Reset
   Locked tiles get a lock and the price. Click a locked tile to look at it (the price turns into "Unlock?"),
   click it again to buy it. If the panel has a Select / Play button assigned, it also turns into **Unlock (N Shards)**.
   Locked content can be looked at but not picked, and a locked saved selection falls back to the default.
-- **Tasks**: assets in `Assets/Content/Tasks`, Create ▸ SRR ▸ Task. `type` (ScorePoints, DefeatEnemy, DestroyWall),
+- **Tasks**: assets in `Assets/Content/Tasks`, Create ▸ SRR ▸ Task. `type` (ScorePoints, DefeatEnemy, DestroyWall, SurviveHighway),
   `targets` (which enemies / bosses / obstacles count; empty = any), `goal`, `rewardShards`, `repeatable`
   (the counter resets after paying out, leftover progress carries over). They show up in the Tasks panel automatically.
   Score, kills (enemies and bosses) and walls are already reported; for a new kind of task add a `TaskType`

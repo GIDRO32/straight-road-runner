@@ -24,7 +24,7 @@ public class ScrollingObject : MonoBehaviour
 
     void FixedUpdate()
     {
-        rb.velocity = Vector2.right * speed;
+        rb.velocity = Vector2.right * speed * WorldSpeed.Multiplier; // Highway Run speeds everything up
 
         // Destroy when past threshold (direction-aware)
         bool shouldDestroy = (speed > 0 && transform.position.x >= destroyX) ||

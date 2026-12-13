@@ -6,7 +6,7 @@ using UnityEngine;
 /// Ramps up a run's difficulty. Every pacing.difficultyInterval seconds it picks ONE random value
 /// that hasn't reached its limit yet and steps it: platform/enemy pacing from StageDefinition.pacing,
 /// plus every special platform and obstacle chance from the stage's lists, and the next boss's max health.
-/// Paused during boss fights.
+/// Paused during the Intense phase (boss fights and Highway Runs).
 /// When everything has reached its limit, the endgame starts: platforms keep speeding up.
 /// All numbers live on the stage asset, so each stage can ramp differently.
 /// </summary>
@@ -150,14 +150,14 @@ public class DifficultyManager : MonoBehaviour
             Debug.Log($"ENDGAME: Platform speed → {stageControl.platformScrollSpeed:F2} (increasing every {pacing.endgameInterval}s)");
     }
 
-    // Call this when boss fight starts
+    // Call this when an Intense phase (boss fight / Highway Run) starts
     public void PauseDifficultyProgression()
     {
         isDifficultyProgressing = false;
-        Debug.Log("Difficulty progression paused (Boss Fight)");
+        Debug.Log("Difficulty progression paused (Intense phase)");
     }
 
-    // Call this when boss fight ends
+    // Call this when it ends
     public void ResumeDifficultyProgression()
     {
         isDifficultyProgressing = true;

@@ -5,6 +5,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Boss fight UI: the red warning in the middle of the screen and the boss health bar with icon.
+/// Also shows the Highway Run messages (red when entering, blue when leaving).
 /// Builds a default layout at runtime when nothing is assigned, so stage scenes need no setup.
 /// To style it yourself, put a BossHud in the scene and assign the references (any left empty are built).
 /// </summary>
@@ -45,6 +46,7 @@ public class BossHud : MonoBehaviour
     private float chipTimer;
     private float fillUp = 1f;
     private Coroutine barFade;
+    private bool builtWarning;
 
     void Awake()
     {
@@ -55,13 +57,30 @@ public class BossHud : MonoBehaviour
 
     // ===== WARNING =====
 
-    /// <summary>Red text fades in (slightly zooming), holds with a pulse, fades out.</summary>
-    public IEnumerator PlayWarning(string text, string subText, float fadeIn, float hold, float fadeOut)
+    /// <summary>
+    /// Text fades in (slightly zooming), holds with a pulse, fades out. Red (Warning Color) unless a color is given.
+    /// Empty text = only the smaller line, centered (e.g. the blue "leaving the highway" message).
+    /// </summary>
+    public IEnumerator PlayWarning(string text, string subText, float fadeIn, float hold, float fadeOut, Color? color = null)
     {
         if (warningGroup == null) yield break;
 
-        if (warningLabel != null) warningLabel.text = text;
-        if (warningSubLabel != null) warningSubLabel.text = subText;
+        Color c = color ?? warningColor;
+        bool hasTitle = !string.IsNullOrEmpty(text);
+        if (warningLabel != null)
+        {
+            warningLabel.text = text;
+            warningLabel.color = c;
+            warningLabel.gameObject.SetActive(hasTitle);
+        }
+        if (warningSubLabel != null)
+        {
+            warningSubLabel.text = subText;
+            warningSubLabel.color = c;
+            // The built layout: the smaller line takes the whole panel when there's no big line
+            if (builtWarning)
+                Stretch(warningSubLabel.rectTransform, Vector2.zero, hasTitle ? new Vector2(1f, 0.38f) : Vector2.one);
+        }
         RectTransform rt = warningGroup.transform as RectTransform;
 
         float t = 0f;
@@ -209,7 +228,12 @@ public class BossHud : MonoBehaviour
         Stretch(warningLabel.rectTransform, new Vector2(0f, 0.38f), Vector2.one);
 
         warningSubLabel = MakeText("Title", panel, 64f, warningColor, FontStyles.Bold);
+        warningSubLabel.enableWordWrapping = true; // Longer messages (Highway Run) wrap and shrink to fit
+        warningSubLabel.enableAutoSizing = true;
+        warningSubLabel.fontSizeMin = 32f;
+        warningSubLabel.fontSizeMax = 64f;
         Stretch(warningSubLabel.rectTransform, Vector2.zero, new Vector2(1f, 0.38f));
+        builtWarning = true;
     }
 
     // Bottom right corner: name and bar, icon to the right of the bar

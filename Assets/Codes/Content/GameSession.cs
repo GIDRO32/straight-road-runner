@@ -8,6 +8,7 @@ public class RunInfo
     public StageDefinition stage;
     public float startTime;
     public int bossesDefeated;
+    public int highwaysSurvived;
 
     public float Duration => Time.time - startTime;
 }
