@@ -184,7 +184,7 @@ Testing: **Tools ▸ Straight Road Runner ▸ Progress ▸ Add 10 Shards / Reset
   Locked tiles get a lock and the price. Click a locked tile to look at it (the price turns into "Unlock?"),
   click it again to buy it. If the panel has a Select / Play button assigned, it also turns into **Unlock (N Shards)**.
   Locked content can be looked at but not picked, and a locked saved selection falls back to the default.
-- **Tasks**: assets in `Assets/Content/Tasks`, Create ▸ SRR ▸ Task. `type` (ScorePoints, DefeatEnemy, DestroyWall, SurviveHighway),
+- **Tasks**: assets in `Assets/Content/Tasks`, Create ▸ SRR ▸ Task. `type` (ScorePoints, DefeatEnemy, DestroyWall, SurviveHighway, CollectDust),
   `targets` (which enemies / bosses / obstacles count; empty = any), `goal`, `rewardShards`, `repeatable`
   (the counter resets after paying out, leftover progress carries over). They show up in the Tasks panel automatically.
   Score, kills (enemies and bosses) and walls are already reported; for a new kind of task add a `TaskType`
@@ -192,6 +192,18 @@ Testing: **Tools ▸ Straight Road Runner ▸ Progress ▸ Add 10 Shards / Reset
 - **Epic Signs**: bought in the Tasks panel for `epicSignPrice` (3) Shards (ContentDatabase ▸ Shards & Shop).
   While the player owns more than are on screen, each sign has `epicSignChance` to be epic: purple, purple particles,
   `epicStaminaGain` (50) stamina. One is used up only when it's punched; missed ones come back later.
+
+## Dust
+Collectible Dust, set up in **ContentDatabase ▸ Dust** (no prefab or scene setup: `DustSpawner` is added to the
+StageControl object when the player appears).
+- Every `spawnInterval` seconds (random, 4–9) one appears on the platform spawn side at a random height between the
+  lowest and highest platform lane (+ `heightAboveLanes`), and scrolls with the platforms (faster on the Highway).
+- Look: `sprite` (DustParticle), `size` in world units, spinning (`spinSpeed`) and floating up and down (`bobHeight`, `bobSpeed`),
+  trailing semi-transparent pastel rainbow dust (`particleAlpha`, `particleRate`) and bursting when collected (`collectBurst`).
+  `trailParticlesPrefab` / `collectParticlesPrefab` replace the built-in particles; `collectSounds` plays on pickup.
+- Touching it collects it: **Dust Collector** task (CollectDust, 20 Dust = 1 Shard, repeatable) and `RunInfo.dustCollected`.
+  `DustCollectible.Collected` fires for anything else that wants to count it (e.g. a HUD counter).
+- Testing: in Play mode right-click the DustSpawner component ▸ **Spawn Dust Now**. Untick `enabled` to turn Dust off.
 
 ## Tasks, shop and save UI
 Open `MainMenu` and run **Tools ▸ Straight Road Runner ▸ Build Tasks, Shop and Save UI**, then save the scene.

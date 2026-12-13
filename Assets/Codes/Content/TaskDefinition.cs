@@ -5,7 +5,8 @@ public enum TaskType
     ScorePoints,  // Points earned in any run
     DefeatEnemy,  // Enemies or bosses defeated
     DestroyWall,  // Walls destroyed
-    SurviveHighway // Highway Runs survived (still alive when the highway song ends)
+    SurviveHighway, // Highway Runs survived (still alive when the highway song ends)
+    CollectDust     // Dust collected
 }
 
 /// <summary>

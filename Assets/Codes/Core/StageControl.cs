@@ -248,6 +248,11 @@ public class StageControl : MonoBehaviour
     // === MODIFY NotifyPlayerSpawned() ===
     public void NotifyPlayerSpawned()
     {
+        // Collectible Dust starts once the player is here (added automatically, no scene setup)
+        DustSpawner dust = GetComponent<DustSpawner>();
+        if (dust == null) dust = gameObject.AddComponent<DustSpawner>();
+        dust.Begin(this);
+
         playerSpawned = true;
         enemyTimer = 0f;
         firstEnemySpawned = false;   // RESET on new game

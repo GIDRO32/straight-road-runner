@@ -9,6 +9,7 @@ public class RunInfo
     public float startTime;
     public int bossesDefeated;
     public int highwaysSurvived;
+    public int dustCollected;
 
     public float Duration => Time.time - startTime;
 }

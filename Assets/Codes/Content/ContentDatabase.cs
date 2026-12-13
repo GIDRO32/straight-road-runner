@@ -35,6 +35,10 @@ public class ContentDatabase : ScriptableObject
     [Tooltip("Chance (0-1) that a sign in a level is an Epic Sign, while the player owns more than are on screen")]
     [Range(0f, 1f)] public float epicSignChance = 0.2f;
 
+    [Header("Dust")]
+    [Tooltip("Collectible Dust in every stage (DustSpawner). CollectDust tasks pay for it.")]
+    public DustSettings dust = new DustSettings();
+
     private static ContentDatabase instance;
 
     public static ContentDatabase Instance
