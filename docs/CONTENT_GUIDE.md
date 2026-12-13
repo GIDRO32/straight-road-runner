@@ -136,12 +136,14 @@ It's paused during boss fights.
 Once all are at their limits, the endgame starts: platforms speed up by `endgameSpeedStep` every `endgameInterval` seconds.
 Each nudge is logged in the Console (`DifficultyManager > Log Changes`).
 
-**Difficulty messages**: each nudge also shows a line in the upper middle of the screen ("Enemies appear more often!",
-"More Fragile Platforms!", "Bosses get tougher!"), which pops in and slowly fades out. The texts per value are in
-`DifficultyManager.Initialize` (first = value goes up, second = goes down; platform/obstacle names come from their assets);
-the endgame lines are `endgameStartMessage` / `endgameMessage` on the DifficultyManager.
-`DifficultyMessageHud` is added automatically; its colour, size, position, hold and fade times can be changed on it
-in Play mode (or put one in the scene and assign your own TMP text as `label`).
+**Difficulty messages**: each nudge also shows a line right under the score counter, e.g.
+"Enemy spawn chance increased to 45%", "Enemy spawn interval reduced to 3.5 sec", "Boss Max Health increased to 80",
+"Fragile Platform spawn chance increased to 12%". It pops in and slowly fades out.
+The player-facing names and units (%, sec, plain number) are in `DifficultyManager.Initialize`; platform/obstacle names
+come from their assets. On the DifficultyManager: `increasedWord` / `reducedWord`, and the endgame lines
+`endgameStartMessage` ("Maximum difficulty reached!") and `endgameMessage` ("Platform speed increased to {0}").
+`DifficultyMessageHud` is added automatically and puts its text next to the score (same left edge, width and outlined
+material); colour, size, gap, hold and fade times can be changed on it (or assign your own TMP text as `label`).
 Players turn them off in **Settings ▸ Gameplay ▸ Difficulty Messages** (saved in PlayerPrefs, see `GameSettings`).
 
 ## Leaderboards (Unity Gaming Services)
