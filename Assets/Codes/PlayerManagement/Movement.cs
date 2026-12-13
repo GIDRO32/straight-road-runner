@@ -288,6 +288,7 @@ public class Movement : MonoBehaviour
         float currentRunSpeed = runSpeed;
         isOnGround = Mathf.Abs(rb.velocity.y) < 0.01f;
         SyncLanding();
+        SyncEnemyFooting();
 
         if (isPunching || isUppercutting)
             currentRunSpeed -= punchSpeedReduction;
@@ -662,6 +663,42 @@ public class Movement : MonoBehaviour
         }
     }
 
+    // Standing on an enemy (Ball Devil's head, any future enemy or boss body) counts as ground, so you can jump off it.
+    // The enemy may be moving up and down, so the check uses the speed relative to it instead of "not moving".
+    protected void SyncEnemyFooting()
+    {
+        if (isOnGround || groundCheckCooldown > 0f || !IsStandingOnEnemy()) return;
+
+        isOnGround = true;
+        if (animator.GetBool("IsJumping") || animator.GetBool("IsSuperJumping") || superJumping)
+        {
+            superJumping = false;
+            animator.SetBool("IsJumping", false);
+            animator.SetBool("IsSuperJumping", false);
+        }
+    }
+
+    /// <summary>A living enemy's solid body right under the feet, and not moving away from it upward.</summary>
+    protected bool IsStandingOnEnemy()
+    {
+        if (playerCollider == null) return false;
+        Bounds feet = playerCollider.bounds;
+        Vector2 center = new Vector2(feet.center.x, feet.min.y - 0.05f);
+        Vector2 size = new Vector2(feet.size.x * 0.9f, 0.12f);
+
+        foreach (Collider2D col in Physics2D.OverlapBoxAll(center, size, 0f))
+        {
+            if (col == null || col.isTrigger) continue;
+            EnemyBase enemy = col.GetComponentInParent<EnemyBase>();
+            if (enemy == null || enemy.IsDefeated) continue;
+            if (col.bounds.max.y > feet.min.y + 0.15f) continue; // Beside it, not on top
+
+            float enemySpeedY = col.attachedRigidbody != null ? col.attachedRigidbody.velocity.y : 0f;
+            if (rb.velocity.y - enemySpeedY <= 0.1f) return true;
+        }
+        return false;
+    }
+
     /// <summary>A solid platform right under the feet (its top at the feet, not above them).</summary>
     protected bool IsStandingOnPlatform()
     {
@@ -776,6 +813,21 @@ public class Movement : MonoBehaviour
             }
         }
     }
+    /// <summary>Ends the run now (e.g. sent back for running too far ahead with too little stamina).</summary>
+    public void ForceGameOver() => TriggerGameOver();
+
+    /// <summary>Puts the player at a spot at once (sent back for running too far ahead), standing still.</summary>
+    public virtual void TeleportTo(Vector3 position)
+    {
+        rb.velocity = Vector2.zero;
+        rb.position = position;
+        transform.position = position;
+        superJumping = false;
+        isOnGround = false;
+        currentPlatformRb = null;
+        animator.SetBool("IsSuperJumping", false);
+    }
+
     protected void TriggerGameOver()
     {
         Debug.Log("Game Over - Insufficient stamina!");

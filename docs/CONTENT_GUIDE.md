@@ -36,6 +36,8 @@ Untick `includeInDemo` to hide something without deleting it.
    Enemies that live on platforms (like the **Smoke Hound**) use a kinematic Rigidbody2D, a trigger **body** collider
    (takes punches, hurts the player) and a trigger **Feet** collider on a child (platform recognition); they find platforms
    with `FindObjectsOfType<Platform>()`. `SmokePuff.Spawn(position)` plays a code-built smoke burst (no asset needed).
+   **Standing on enemies**: the player can stand on any living enemy's solid (non-trigger) collider, like the Ball Devil's
+   head, and jump off it, even while it moves up and down. Trigger-only enemies (Smoke Hound) can't be stood on.
 2. Create ▸ SRR ▸ Enemy. Set prefab, stats (health, contact damage/stun, score), sounds (each enemy has its own set: spawn, hit, defeat, attack), spawn weight and Y range.
 3. Add it to the `enemies` list of the stage(s) it appears on.
 
@@ -81,10 +83,18 @@ Hit sounds, flash on hit, and the fade-out of every sprite on death are handled 
 `Assets/Prefabs/Bosses/BlackInkCrab.prefab`, built from the slices of `BlackInkCrab_parts.png`:
 `Rig` (bobs) → `BackClaw`/`FrontClaw`, `Legs` (pivots at the hips), `Body` + `Head/UpperJaw` (hurtboxes), `Head/JawPivot`, `Head/Eye`.
 - Slides in and stands on the floor (the object tagged `Ground`) at the right edge of the screen, walking. It doesn't follow the camera.
-- **Volleys**: 3–6 random spots get red circles (sometimes one on the player), then the claws take turns striking them:
+- **Volleys**: 3–6 random spots (sometimes one on the player); the claws take turns striking them one by one:
   approach → **lock** (circle turns solid, claw shakes) → lunge (harmless) → **snap** (only this hurts, only inside `SnapZone`).
+  Each spot's red circle appears only `warningTime` (0.8 s, enraged `enragedWarningTime` 0.65 s) before its snap,
+  and at the latest when the claw locks; `warningLead` is just the pause before the first claw moves.
   Then it rests 3–5 seconds. Below `enragedHealth` the strikes get faster. All numbers are on `BlackInkCrab` (**Volleys**).
 - The arm is copies of the `Segment` sprite stretched from `Shoulder` to the claw.
+
+## Too far ahead
+Running past the left edge of the screen (`GameOverManager` ▸ **Too Far Ahead**, `aheadBoundaryOffset` 1) sends the player
+back to the starting point (onto the platform nearest to it, if there's one within `startPlatformSearchWidth`), costs
+`aheadStaminaCost` (25) stamina and shows "Don't get too far ahead." (`aheadMessage`, orange, in the middle of the screen).
+With less than 25 stamina it's game over instead. Falling behind past the right edge is still game over at once.
 
 ## Platform types
 Assets in `Assets/Content/Platforms`. Create ▸ SRR ▸ Platform:

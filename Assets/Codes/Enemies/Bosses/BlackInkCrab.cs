@@ -6,8 +6,9 @@ using UnityEngine;
 /// Black Ink Crab boss.
 /// - Slides in from the right and stands on the floor at the right edge of the screen, walking all the time,
 ///   so it looks like it's chasing the player. It doesn't follow the camera.
-/// - Attacks in volleys: 3-6 random spots get red warning circles, then the two claws strike them one by one
-///   (see CrabClaw: approach, lock = circle turns solid, lunge, snap). Only the snap hurts.
+/// - Attacks in volleys: 3-6 random spots, struck one by one by the two claws in turn. Each spot's red warning
+///   circle appears only shortly before its snap (see CrabClaw: approach, lock = circle turns solid, lunge, snap).
+///   Only the snap hurts.
 ///   After a volley it rests 3-5 seconds. Below half health the strikes get faster.
 /// - Punches only hurt it on the body/head (hard to reach); signs punched with full stamina fly at it.
 /// Rig: Rig (bob) → claws, legs (pivots at the hips), body, head (jaw pivot, eye).
@@ -59,7 +60,7 @@ public class BlackInkCrab : BossBase
     public Vector2Int spotCount = new Vector2Int(3, 6);
     [Tooltip("Rest after a volley (seconds, random in range)")]
     public Vector2 restTime = new Vector2(3f, 5f);
-    [Tooltip("All circles are shown this long before the first claw moves")]
+    [Tooltip("Pause before the first claw moves")]
     public float warningLead = 0.8f;
     [Tooltip("The second claw starts this much later, so the claws take turns")]
     public float clawStagger = 0.55f;
@@ -73,11 +74,14 @@ public class BlackInkCrab : BossBase
     [Range(0f, 1f)] public float playerSpotChance = 0.35f;
     public float approachTime = 0.55f;
     public float lockTime = 0.35f;
+    [Tooltip("Each red circle appears this many seconds before its snap (at the latest when the claw locks)")]
+    public float warningTime = 0.8f;
 
     [Header("Enraged (health at or below this part)")]
     [Range(0f, 1f)] public float enragedHealth = 0.5f;
     public float enragedApproachTime = 0.42f;
     public float enragedLockTime = 0.27f;
+    public float enragedWarningTime = 0.65f;
     public float enragedWalkSpeed = 2.4f;
 
     private bool entering = true;
@@ -90,7 +94,6 @@ public class BlackInkCrab : BossBase
     private float[] legRest;
     private float jawRest;
     private float jawAngle;
-    private readonly List<WarningCircle> circles = new List<WarningCircle>();
 
     public override bool IsVulnerable => base.IsVulnerable && !entering;
     public bool IsEnraged => HealthNormalized <= enragedHealth;
@@ -115,13 +118,6 @@ public class BlackInkCrab : BossBase
 
         FindAnchor();
         Place(); // Start off-screen right away
-    }
-
-    protected override void OnDestroy()
-    {
-        base.OnDestroy();
-        foreach (var c in circles)
-            if (c != null) Destroy(c.gameObject);
     }
 
     protected override void OnSpawned()
@@ -170,21 +166,15 @@ public class BlackInkCrab : BossBase
             if (c == null) continue;
             c.approachTime = enraged ? enragedApproachTime : approachTime;
             c.lockTime = enraged ? enragedLockTime : lockTime;
+            c.warningTime = enraged ? enragedWarningTime : warningTime;
         }
 
-        // Pick the spots and show every circle at once
+        // Pick the spots (the claws show each circle shortly before they snap there)
         int count = Random.Range(spotCount.x, spotCount.y + 1);
         List<Vector3> spots = PickSpots(count);
         if (spots.Count == 0) yield break;
 
         float radius = circleRadius > 0f ? circleRadius : claws[0].SnapWorldRadius();
-        var volley = new List<WarningCircle>();
-        foreach (var spot in spots)
-        {
-            var circle = WarningCircle.Create(spot, radius, 40);
-            volley.Add(circle);
-            circles.Add(circle);
-        }
 
         yield return new WaitForSeconds(warningLead);
 
@@ -195,7 +185,7 @@ public class BlackInkCrab : BossBase
             CrabClaw claw = claws[(first + c) % claws.Length];
             if (claw == null) continue;
             for (int i = c; i < spots.Count; i += claws.Length)
-                claw.QueueStrike(spots[i], volley[i]);
+                claw.QueueStrike(spots[i], radius);
             if (c < claws.Length - 1) yield return new WaitForSeconds(clawStagger);
         }
 
@@ -208,8 +198,6 @@ public class BlackInkCrab : BossBase
                 if (c != null && c.IsBusy) busy = true;
             yield return null;
         }
-
-        circles.RemoveAll(c => c == null);
     }
 
     // Random spots on screen, left of the crab, above the floor, within both claws' reach.
@@ -358,8 +346,6 @@ public class BlackInkCrab : BossBase
         if (claws != null)
             foreach (var c in claws)
                 if (c != null) c.Stop();
-        foreach (var c in circles)
-            if (c != null) c.Pop();
 
         base.OnDefeated();
         StartCoroutine(Exit());

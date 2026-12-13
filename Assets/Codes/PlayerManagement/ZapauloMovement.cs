@@ -184,6 +184,12 @@ public class ZapauloMovement : Movement
         animator.SetBool("IsJumping", true); // Falling; cleared again on landing
     }
 
+    public override void TeleportTo(Vector3 position)
+    {
+        if (isGrasping) StopGrasp();
+        base.TeleportTo(position);
+    }
+
     private void StopGrasp()
     {
         if (!isGrasping) return;

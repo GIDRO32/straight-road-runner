@@ -2,9 +2,9 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// One claw of the Black Ink Crab. BlackInkCrab gives it spots to strike (each already marked
-/// with a red WarningCircle); the claw strikes them one after another:
-/// 1. Approach: the claw opens wide and moves near the spot.
+/// One claw of the Black Ink Crab. BlackInkCrab gives it spots to strike; the claw strikes them one after another,
+/// and each spot's red WarningCircle only appears Warning Time seconds before that snap:
+/// 1. Approach: the claw opens wide and moves near the spot (the circle shows up near the end of it).
 /// 2. Lock: it stops and shakes, the circle turns solid red. Get out of the circle now!
 /// 3. Lunge: the open claw shoots at the spot. Still harmless.
 /// 4. Snap: the claw snaps shut. Only this moment hurts, and only inside the Snap Zone.
@@ -20,7 +20,8 @@ public class CrabClaw : MonoBehaviour
     private struct Strike
     {
         public Vector3 point;          // World
-        public WarningCircle circle;
+        public float radius;
+        public WarningCircle circle;   // Made shortly before the snap
     }
 
     [Header("Rig")]
@@ -65,6 +66,9 @@ public class CrabClaw : MonoBehaviour
     public float snapTime = 0.06f;
     public float holdTime = 0.2f;
     public float retractTime = 0.6f;
+    [Tooltip("The spot's red circle appears this many seconds before the snap (at the latest when the claw locks). BlackInkCrab overrides it per phase.")]
+    public float warningTime = 0.8f;
+    public int circleSortingOrder = 40;
     [Tooltip("Shake while locked (world units)")]
     public float lockShake = 0.06f;
 
@@ -136,11 +140,11 @@ public class CrabClaw : MonoBehaviour
 
     // ===== CONTROL (from BlackInkCrab) =====
 
-    /// <summary>Adds a spot (world position) to strike. The circle is locked and popped by the claw.</summary>
-    public void QueueStrike(Vector3 worldPoint, WarningCircle circle)
+    /// <summary>Adds a spot (world position) to strike. The claw shows its warning circle shortly before the snap.</summary>
+    public void QueueStrike(Vector3 worldPoint, float radius)
     {
         if (stopped) return;
-        queue.Enqueue(new Strike { point = worldPoint, circle = circle });
+        queue.Enqueue(new Strike { point = worldPoint, radius = radius });
         if (CurrentPhase == Phase.Idle || CurrentPhase == Phase.Retract) StartNextStrike();
     }
 
@@ -154,8 +158,9 @@ public class CrabClaw : MonoBehaviour
     public void Stop()
     {
         stopped = true;
-        while (queue.Count > 0) PopCircle(queue.Dequeue().circle);
+        queue.Clear();
         PopCircle(current.circle);
+        current.circle = null;
         if (CurrentPhase != Phase.Idle && CurrentPhase != Phase.Retract) StartRetract();
     }
 
@@ -221,9 +226,14 @@ public class CrabClaw : MonoBehaviour
         head.localPosition = Vector3.SmoothDamp(head.localPosition, wrist, ref velocity, approachTime * 0.3f);
         fingerAngle = Mathf.Lerp(fingerAngle, fingerOpenAngle, Time.deltaTime * 10f);
 
+        // Show the circle only shortly before the snap
+        float untilSnap = (approachTime - phaseTimer) + lockTime + lungeTime + snapTime;
+        if (untilSnap <= warningTime) ShowCircle();
+
         if (phaseTimer >= approachTime)
         {
             lockWrist = head.localPosition;
+            ShowCircle();
             if (current.circle != null) current.circle.Lock();
             Enter(Phase.Lock);
         }
@@ -293,6 +303,17 @@ public class CrabClaw : MonoBehaviour
         CurrentPhase = phase;
         phaseTimer = 0f;
         velocity = Vector3.zero;
+    }
+
+    private void ShowCircle()
+    {
+        if (current.circle != null || stopped) return;
+        current.circle = WarningCircle.Create(current.point, current.radius, circleSortingOrder);
+    }
+
+    void OnDestroy()
+    {
+        if (current.circle != null) Destroy(current.circle.gameObject);
     }
 
     private static void PopCircle(WarningCircle circle)
