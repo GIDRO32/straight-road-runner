@@ -321,18 +321,15 @@ MonoBehaviour:
   fingerOpenAngle: -10
   fingerClosedAngle: 20
   maxReach: 35
-  hoverDistance: 2.2
-  overshoot: 0.3
   maxTurn: 0
   idleSway: 0.3
   idleSwaySpeed: 1.6
-  approachTime: 0.55
-  lockTime: 0.35
-  lungeTime: 0.14
+  minTravelTime: 0.25
   snapTime: 0.06
   holdTime: 0.2
   retractTime: 0.6
-  lockShake: 0.06
+  warningTime: 0.35
+  circleSortingOrder: 40
   attackSortingBoost: 14
 --- !u!1 &947443346127337782
 GameObject:
@@ -576,18 +573,15 @@ MonoBehaviour:
   fingerOpenAngle: -14
   fingerClosedAngle: 5
   maxReach: 35
-  hoverDistance: 2.2
-  overshoot: 0.3
   maxTurn: 90
   idleSway: 0.3
   idleSwaySpeed: 1.6
-  approachTime: 0.55
-  lockTime: 0.35
-  lungeTime: 0.14
+  minTravelTime: 0.25
   snapTime: 0.06
   holdTime: 0.2
   retractTime: 0.6
-  lockShake: 0.06
+  warningTime: 0.35
+  circleSortingOrder: 40
   attackSortingBoost: 14
 --- !u!1 &2051074031377490897
 GameObject:
@@ -1542,16 +1536,16 @@ MonoBehaviour:
   spotCount: {x: 4, y: 7}
   restTime: {x: 2, y: 3}
   warningLead: 0.8
-  clawStagger: 0.55
+  strikeSpeed: {x: 12, y: 24}
+  aimSpread: 0.8
+  strikeGap: 0.15
+  warningTime: 0.35
   circleRadius: 0
-  minSpotSpacing: 2.25
   screenMargin: 1
-  playerSpotChance: 0.85
-  approachTime: 0.55
-  lockTime: 0.35
   enragedHealth: 0.5
-  enragedApproachTime: 0.42
-  enragedLockTime: 0.27
+  enragedStrikeSpeed: {x: 18, y: 32}
+  enragedStrikeGap: 0.05
+  enragedWarningTime: 0.3
   enragedWalkSpeed: 2.4
 --- !u!1 &5638010998159141899
 GameObject:

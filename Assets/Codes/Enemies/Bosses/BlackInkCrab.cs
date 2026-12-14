@@ -1,14 +1,13 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// Black Ink Crab boss.
 /// - Slides in from the right and stands on the floor at the right edge of the screen, walking all the time,
 ///   so it looks like it's chasing the player. It doesn't follow the camera.
-/// - Attacks in volleys: 3-6 random spots, struck one by one by the two claws in turn. Each spot's red warning
-///   circle appears only shortly before its snap (see CrabClaw: approach, lock = circle turns solid, lunge, snap).
-///   Only the snap hurts.
+/// - Attacks in volleys of 3-6 strikes, the two claws taking turns. Each strike picks a spot near the player the
+///   moment it starts; the claw glides there at a random speed (Strike Speed) and snaps as soon as it arrives.
+///   The spot's red circle appears only shortly before the claw gets there. Only the snap hurts.
 ///   After a volley it rests 3-5 seconds. Below half health the strikes get faster.
 /// - Punches only hurt it on the body/head (hard to reach); signs punched with full stamina fly at it.
 /// Rig: Rig (bob) → claws, legs (pivots at the hips), body, head (jaw pivot, eye).
@@ -56,32 +55,30 @@ public class BlackInkCrab : BossBase
 
     [Header("Volleys")]
     public float firstVolleyDelay = 1f;
-    [Tooltip("Spots per volley (min, max)")]
+    [Tooltip("Strikes per volley (min, max)")]
     public Vector2Int spotCount = new Vector2Int(3, 6);
     [Tooltip("Rest after a volley (seconds, random in range)")]
     public Vector2 restTime = new Vector2(3f, 5f);
-    [Tooltip("Pause before the first claw moves")]
+    [Tooltip("Pause before the first strike of a volley")]
     public float warningLead = 0.8f;
-    [Tooltip("The second claw starts this much later, so the claws take turns")]
-    public float clawStagger = 0.55f;
+    [Tooltip("Claw speed toward the spot (world units per second), random per strike in (min, max)")]
+    public Vector2 strikeSpeed = new Vector2(12f, 24f);
+    [Tooltip("Each spot is picked within this distance of the player, the moment its strike starts (world units)")]
+    public float aimSpread = 0.8f;
+    [Tooltip("After a claw snaps, the other one starts its strike this much later (seconds)")]
+    public float strikeGap = 0.15f;
+    [Tooltip("Each red circle appears this many seconds before its claw arrives")]
+    public float warningTime = 0.35f;
     [Tooltip("Radius of the warning circles AND of the snap damage (world units). 0 = the claws' Snap Zone radius.")]
     public float circleRadius = 0f;
-    [Tooltip("Spots are at least this far apart (world units)")]
-    public float minSpotSpacing = 2.2f;
     [Tooltip("Spots stay this far inside the screen (world units)")]
     public float screenMargin = 1f;
-    [Tooltip("Chance that one spot of a volley lands where the player is")]
-    [Range(0f, 1f)] public float playerSpotChance = 0.35f;
-    public float approachTime = 0.55f;
-    public float lockTime = 0.35f;
-    [Tooltip("Each red circle appears this many seconds before its snap (at the latest when the claw locks)")]
-    public float warningTime = 0.8f;
 
     [Header("Enraged (health at or below this part)")]
     [Range(0f, 1f)] public float enragedHealth = 0.5f;
-    public float enragedApproachTime = 0.42f;
-    public float enragedLockTime = 0.27f;
-    public float enragedWarningTime = 0.65f;
+    public Vector2 enragedStrikeSpeed = new Vector2(18f, 32f);
+    public float enragedStrikeGap = 0.05f;
+    public float enragedWarningTime = 0.3f;
     public float enragedWalkSpeed = 2.4f;
 
     private bool entering = true;
@@ -159,37 +156,33 @@ public class BlackInkCrab : BossBase
     {
         if (claws == null || claws.Length == 0 || player == null) yield break;
 
-        // Faster strikes when enraged
-        bool enraged = IsEnraged;
-        foreach (var c in claws)
-        {
-            if (c == null) continue;
-            c.approachTime = enraged ? enragedApproachTime : approachTime;
-            c.lockTime = enraged ? enragedLockTime : lockTime;
-            c.warningTime = enraged ? enragedWarningTime : warningTime;
-        }
-
-        // Pick the spots (the claws show each circle shortly before they snap there)
         int count = Random.Range(spotCount.x, spotCount.y + 1);
-        List<Vector3> spots = PickSpots(count);
-        if (spots.Count == 0) yield break;
-
         float radius = circleRadius > 0f ? circleRadius : claws[0].SnapWorldRadius();
 
         yield return new WaitForSeconds(warningLead);
 
-        // Claws take turns: spot 0 → claw A, spot 1 → claw B, ... (the second claw starts a bit later)
-        int first = Random.Range(0, claws.Length);
-        for (int c = 0; c < claws.Length && !isDefeated; c++)
+        // One strike at a time, the claws taking turns. Each spot is picked near the player when its strike starts.
+        int next = Random.Range(0, claws.Length);
+        for (int i = 0; i < count && !isDefeated; i++)
         {
-            CrabClaw claw = claws[(first + c) % claws.Length];
-            if (claw == null) continue;
-            for (int i = c; i < spots.Count; i += claws.Length)
-                claw.QueueStrike(spots[i], radius);
-            if (c < claws.Length - 1) yield return new WaitForSeconds(clawStagger);
+            CrabClaw claw = null;
+            for (int c = 0; c < claws.Length && claw == null; c++)
+                claw = claws[(next + c) % claws.Length];
+            next++;
+            if (claw == null || player == null) yield break;
+
+            // Faster strikes when enraged
+            bool enraged = IsEnraged;
+            Vector2 speed = enraged ? enragedStrikeSpeed : strikeSpeed;
+            claw.warningTime = enraged ? enragedWarningTime : warningTime;
+
+            claw.Strike(PickSpot(claw), radius, Random.Range(speed.x, speed.y));
+
+            while (!claw.HasSnapped && !isDefeated) yield return null;
+            yield return new WaitForSeconds(enraged ? enragedStrikeGap : strikeGap);
         }
 
-        // Wait for the claws to finish and come back
+        // Wait for the claws to come back
         bool busy = true;
         while (busy && !isDefeated)
         {
@@ -200,56 +193,32 @@ public class BlackInkCrab : BossBase
         }
     }
 
-    // Random spots on screen, left of the crab, above the floor, within both claws' reach.
-    // Nearest to the crab first, so the claws work their way outwards.
-    private List<Vector3> PickSpots(int count)
+    // A spot close to the player, kept on screen, above the floor, left of the crab and within the claw's reach
+    private Vector3 PickSpot(CrabClaw claw)
     {
-        var spots = new List<Vector3>();
+        Vector3 p = (Vector2)player.position + Random.insideUnitCircle * aimSpread;
+        p.z = 0f;
+
         Camera cam = Camera.main;
-        if (cam == null) return spots;
-
-        float h = cam.orthographicSize, w = h * cam.aspect;
-        Vector3 c = cam.transform.position;
-        float front = transform.TransformPoint(new Vector3(frontEdge, 0f, 0f)).x;
-        float xMin = c.x - w + screenMargin, xMax = Mathf.Min(c.x + w - screenMargin, front - 0.5f);
-        float yMin = Mathf.Max(c.y - h + screenMargin, FloorTop() + 0.6f), yMax = c.y + h - screenMargin;
-        if (xMax <= xMin || yMax <= yMin) return spots;
-
-        bool playerSpotUsed = Random.value >= playerSpotChance;
-        for (int i = 0; i < count; i++)
+        if (cam != null)
         {
-            for (int attempt = 0; attempt < 30; attempt++)
-            {
-                Vector3 p;
-                if (!playerSpotUsed && player != null)
-                {
-                    p = (Vector2)player.position + Random.insideUnitCircle * 0.4f;
-                    playerSpotUsed = true;
-                }
-                else p = new Vector3(Random.Range(xMin, xMax), Random.Range(yMin, yMax), 0f);
-                p.z = 0f;
-
-                if (!Reachable(p)) continue;
-                bool tooClose = false;
-                foreach (var s in spots)
-                    if (Vector2.Distance(s, p) < minSpotSpacing) { tooClose = true; break; }
-                if (tooClose) continue;
-
-                spots.Add(p);
-                break;
-            }
+            float h = cam.orthographicSize, w = h * cam.aspect;
+            Vector3 c = cam.transform.position;
+            float front = transform.TransformPoint(new Vector3(frontEdge, 0f, 0f)).x;
+            float xMin = c.x - w + screenMargin, xMax = Mathf.Min(c.x + w - screenMargin, front - 0.5f);
+            float yMin = Mathf.Max(c.y - h + screenMargin, FloorTop() + 0.6f), yMax = c.y + h - screenMargin;
+            if (xMax > xMin) p.x = Mathf.Clamp(p.x, xMin, xMax);
+            if (yMax > yMin) p.y = Mathf.Clamp(p.y, yMin, yMax);
         }
 
-        Vector3 origin = transform.position;
-        spots.Sort((a, b) => Vector2.Distance(a, origin).CompareTo(Vector2.Distance(b, origin)));
-        return spots;
-    }
-
-    private bool Reachable(Vector3 p)
-    {
-        foreach (var c in claws)
-            if (c != null && !c.CanReach(p)) return false;
-        return true;
+        // Out of reach: the closest point the claw can get to (CrabClaw also clamps)
+        if (!claw.CanReach(p))
+        {
+            Vector3 from = claw.shoulder.position;
+            from.z = 0f;
+            p = from + (p - from).normalized * Mathf.Max(0f, claw.maxReach - 0.3f);
+        }
+        return p;
     }
 
     /// <summary>A claw snapped shut: hurts the player if they're inside its snap zone.</summary>

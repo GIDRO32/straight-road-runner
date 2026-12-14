@@ -93,11 +93,14 @@ Hit sounds, flash on hit, and the fade-out of every sprite on death are handled 
 `Assets/Prefabs/Bosses/BlackInkCrab.prefab`, built from the slices of `BlackInkCrab_parts.png`:
 `Rig` (bobs) → `BackClaw`/`FrontClaw`, `Legs` (pivots at the hips), `Body` + `Head/UpperJaw` (hurtboxes), `Head/JawPivot`, `Head/Eye`.
 - Slides in and stands on the floor (the object tagged `Ground`) at the right edge of the screen, walking. It doesn't follow the camera.
-- **Volleys**: 3–6 random spots (sometimes one on the player); the claws take turns striking them one by one:
-  approach → **lock** (circle turns solid, claw shakes) → lunge (harmless) → **snap** (only this hurts, only inside `SnapZone`).
-  Each spot's red circle appears only `warningTime` (0.8 s, enraged `enragedWarningTime` 0.65 s) before its snap,
-  and at the latest when the claw locks; `warningLead` is just the pause before the first claw moves.
-  Then it rests 3–5 seconds. Below `enragedHealth` the strikes get faster. All numbers are on `BlackInkCrab` (**Volleys**).
+- **Volleys**: `spotCount` strikes, one at a time, the claws taking turns. Each strike picks its spot near the player
+  (within `aimSpread`) the moment it starts, so the spots follow the player one by one. The claw glides there
+  (eases in and out) at a random speed from `strikeSpeed` (world units/s; never quicker than the claw's `minTravelTime`)
+  and **snaps** as soon as it arrives (only this hurts, only inside `SnapZone`). The spot's red circle appears only
+  `warningTime` (0.35 s, enraged `enragedWarningTime` 0.3 s) before the claw gets there. After a snap the other claw
+  starts `strikeGap` later; `warningLead` is the pause before the first strike.
+  Then it rests (`restTime`). Below `enragedHealth` it uses `enragedStrikeSpeed`/`enragedStrikeGap`.
+  All numbers are on `BlackInkCrab` (**Volleys**, **Enraged**).
 - The arm is copies of the `Segment` sprite stretched from `Shoulder` to the claw.
 
 ## Too far ahead

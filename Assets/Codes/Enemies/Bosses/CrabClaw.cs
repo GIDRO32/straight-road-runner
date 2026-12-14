@@ -2,27 +2,18 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// One claw of the Black Ink Crab. BlackInkCrab gives it spots to strike; the claw strikes them one after another,
-/// and each spot's red WarningCircle only appears Warning Time seconds before that snap:
-/// 1. Approach: the claw opens wide and moves near the spot (the circle shows up near the end of it).
-/// 2. Lock: it stops and shakes, the circle turns solid red. Get out of the circle now!
-/// 3. Lunge: the open claw shoots at the spot. Still harmless.
-/// 4. Snap: the claw snaps shut. Only this moment hurts, and only inside the Snap Zone.
-/// 5. Hold, then the next spot, or back to the body when there are none left.
+/// One claw of the Black Ink Crab. BlackInkCrab hands it one spot at a time (picked near the player right then):
+/// 1. Travel: the open claw glides to the spot (eases in and out) at a speed BlackInkCrab picks for this strike.
+///    The spot's red WarningCircle appears only Warning Time seconds before the claw gets there.
+/// 2. Snap: as soon as it arrives, the claw snaps shut. Only this moment hurts, and only inside the Snap Zone.
+/// 3. Hold, then it drifts back to the body (a new strike starts from wherever it is).
 ///
 /// Positions are in the claw object's space (= the crab rig's space), so the claw follows the crab.
 /// The arm is a chain of Segment copies stretched from the Shoulder to the Head (wrist).
 /// </summary>
 public class CrabClaw : MonoBehaviour
 {
-    public enum Phase { Idle, Approach, Lock, Lunge, Hold, Retract }
-
-    private struct Strike
-    {
-        public Vector3 point;          // World
-        public float radius;
-        public WarningCircle circle;   // Made shortly before the snap
-    }
+    public enum Phase { Idle, Travel, Snap, Hold, Retract }
 
     [Header("Rig")]
     [Tooltip("Pivot at the wrist. Its rotation 0 is the rest pose.")]
@@ -48,10 +39,6 @@ public class CrabClaw : MonoBehaviour
     [Header("Reach (world units)")]
     [Tooltip("How far the snap point can get from the shoulder")]
     public float maxReach = 15f;
-    [Tooltip("Before lunging, the claw waits this far short of the spot")]
-    public float hoverDistance = 2.2f;
-    [Tooltip("The lunge goes this far past the spot")]
-    public float overshoot = 0.3f;
     [Tooltip("Max rotation of the claw away from its drawn direction")]
     public float maxTurn = 80f;
 
@@ -59,33 +46,37 @@ public class CrabClaw : MonoBehaviour
     public float idleSway = 0.3f;
     public float idleSwaySpeed = 1.6f;
 
-    [Header("Strike Timing (seconds, BlackInkCrab overrides approach/lock per phase)")]
-    public float approachTime = 0.55f;
-    public float lockTime = 0.35f;
-    public float lungeTime = 0.14f;
+    [Header("Strike Timing (seconds; the travel speed comes from BlackInkCrab)")]
+    [Tooltip("Shortest possible travel, however close the spot is")]
+    public float minTravelTime = 0.25f;
     public float snapTime = 0.06f;
     public float holdTime = 0.2f;
     public float retractTime = 0.6f;
-    [Tooltip("The spot's red circle appears this many seconds before the snap (at the latest when the claw locks). BlackInkCrab overrides it per phase.")]
-    public float warningTime = 0.8f;
+    [Tooltip("The spot's red circle appears this many seconds before the claw arrives. BlackInkCrab overrides it per phase.")]
+    public float warningTime = 0.35f;
     public int circleSortingOrder = 40;
-    [Tooltip("Shake while locked (world units)")]
-    public float lockShake = 0.06f;
 
     [Header("Drawing")]
     [Tooltip("Added to the pincer's sorting orders while it attacks, so it's drawn over the crab's head and the player")]
     public int attackSortingBoost = 14;
 
     public Phase CurrentPhase { get; private set; } = Phase.Idle;
-    /// <summary>Has spots left to strike or is still moving back.</summary>
-    public bool IsBusy => CurrentPhase != Phase.Idle || queue.Count > 0;
-    public bool IsAttacking => CurrentPhase == Phase.Approach || CurrentPhase == Phase.Lock || CurrentPhase == Phase.Lunge;
+    /// <summary>Moving to a spot, snapping or holding (not idle or on its way back).</summary>
+    public bool IsStriking => CurrentPhase == Phase.Travel || CurrentPhase == Phase.Snap || CurrentPhase == Phase.Hold;
+    /// <summary>Anything but resting at the body.</summary>
+    public bool IsBusy => CurrentPhase != Phase.Idle;
+    public bool IsAttacking => CurrentPhase == Phase.Travel || CurrentPhase == Phase.Snap;
+    /// <summary>The current strike has snapped (or there is none).</summary>
+    public bool HasSnapped => CurrentPhase != Phase.Travel && CurrentPhase != Phase.Snap;
 
     private BlackInkCrab crab;
     private bool stopped;
     private float phaseTimer;
-    private readonly Queue<Strike> queue = new Queue<Strike>();
-    private Strike current;
+
+    private Vector3 target;        // World: the spot being struck
+    private float targetRadius;
+    private WarningCircle circle;
+    private float travelTime;
 
     private Vector3 restPos;
     private float fingerRest;
@@ -93,10 +84,9 @@ public class CrabClaw : MonoBehaviour
     private float restAngle;     // Direction wrist → snap point at rotation 0
 
     private float headAngle;
-    private Vector3 velocity;
-    private Vector3 hoverPoint, lockedPoint; // World
-    private Vector3 lockWrist;              // Claw space
-    private Vector3 lungeFrom;
+    private Vector3 travelFrom;              // Claw space (wrist)
+    private float travelAngleFrom, travelAngleTo;
+    private float travelFingerFrom;
     private Vector3 retractFrom;
     private float retractAngleFrom, retractFingerFrom;
     private float fingerAngle;
@@ -140,12 +130,29 @@ public class CrabClaw : MonoBehaviour
 
     // ===== CONTROL (from BlackInkCrab) =====
 
-    /// <summary>Adds a spot (world position) to strike. The claw shows its warning circle shortly before the snap.</summary>
-    public void QueueStrike(Vector3 worldPoint, float radius)
+    /// <summary>
+    /// Strike a spot (world position) now: the claw glides there at <paramref name="speed"/> world units per second
+    /// (never faster than Min Travel Time) and snaps as soon as it arrives. Starts from wherever the claw is.
+    /// </summary>
+    public void Strike(Vector3 worldPoint, float radius, float speed)
     {
         if (stopped) return;
-        queue.Enqueue(new Strike { point = worldPoint, radius = radius });
-        if (CurrentPhase == Phase.Idle || CurrentPhase == Phase.Retract) StartNextStrike();
+        PopCircle();
+
+        target = ClampReach(worldPoint);
+        targetRadius = radius;
+
+        float distance = Vector2.Distance(SnapWorldPosition(), target);
+        travelTime = Mathf.Max(minTravelTime, distance / Mathf.Max(0.01f, speed));
+
+        travelFrom = head.localPosition;
+        travelAngleFrom = headAngle;
+        travelAngleTo = AngleToward(target);
+        travelFingerFrom = fingerAngle;
+
+        SetBoost(true);
+        Enter(Phase.Travel);
+        if (travelTime <= warningTime) ShowCircle();
     }
 
     /// <summary>Whether a spot (world) is within this claw's reach.</summary>
@@ -154,13 +161,11 @@ public class CrabClaw : MonoBehaviour
         return Vector2.Distance(shoulder.position, worldPoint) <= maxReach - margin;
     }
 
-    /// <summary>Stop attacking for good (crab defeated): drop the spots and go back to rest.</summary>
+    /// <summary>Stop attacking for good (crab defeated): drop the spot and go back to rest.</summary>
     public void Stop()
     {
         stopped = true;
-        queue.Clear();
-        PopCircle(current.circle);
-        current.circle = null;
+        PopCircle();
         if (CurrentPhase != Phase.Idle && CurrentPhase != Phase.Retract) StartRetract();
     }
 
@@ -173,15 +178,10 @@ public class CrabClaw : MonoBehaviour
         switch (CurrentPhase)
         {
             case Phase.Idle: UpdateIdle(); break;
-            case Phase.Approach: UpdateApproach(); break;
-            case Phase.Lock: UpdateLock(); break;
-            case Phase.Lunge: UpdateLunge(); break;
+            case Phase.Travel: UpdateTravel(); break;
+            case Phase.Snap: UpdateSnap(); break;
             case Phase.Hold:
-                if (phaseTimer >= holdTime)
-                {
-                    if (queue.Count > 0) StartNextStrike();
-                    else StartRetract();
-                }
+                if (phaseTimer >= holdTime) StartRetract();
                 break;
             case Phase.Retract: UpdateRetract(); break;
         }
@@ -202,77 +202,34 @@ public class CrabClaw : MonoBehaviour
         fingerAngle = fingerIdleAngle + Mathf.Sin(t * 1.7f) * 3f;
     }
 
-    private void StartNextStrike()
+    private void UpdateTravel()
     {
-        current = queue.Dequeue();
-        SetBoost(true);
+        float k = Mathf.Clamp01(phaseTimer / travelTime);
 
-        // Come in along the line from the shoulder to the spot
-        Vector3 from = shoulder.position;
-        Vector3 dir = current.point - from;
-        dir.z = 0f;
-        dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector3.left;
-        hoverPoint = ClampReach(current.point - dir * hoverDistance);
-        lockedPoint = ClampReach(current.point + dir * overshoot);
+        // Turn toward the spot early, open up, and glide in (eases in and out, so it settles on the spot)
+        headAngle = Mathf.LerpAngle(travelAngleFrom, travelAngleTo, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k * 2f)));
+        fingerAngle = Mathf.Lerp(travelFingerFrom, fingerOpenAngle, Mathf.Clamp01(k * 4f));
+        Vector3 wristTo = ToLocal(target) - (Vector3)Rotate(snapOffset, headAngle);
+        head.localPosition = Vector3.Lerp(travelFrom, wristTo, Mathf.SmoothStep(0f, 1f, k));
 
-        Enter(Phase.Approach);
+        // The circle shows up only shortly before the claw gets there
+        if (travelTime - phaseTimer <= warningTime) ShowCircle();
+
+        if (k >= 1f) Enter(Phase.Snap);
     }
 
-    private void UpdateApproach()
+    private void UpdateSnap()
     {
-        Vector3 hover = ToLocal(hoverPoint);
-        AimAt(ToLocal(current.point), hover);
-        Vector3 wrist = hover - (Vector3)Rotate(snapOffset, headAngle);
-        head.localPosition = Vector3.SmoothDamp(head.localPosition, wrist, ref velocity, approachTime * 0.3f);
-        fingerAngle = Mathf.Lerp(fingerAngle, fingerOpenAngle, Time.deltaTime * 10f);
+        // Stay on the spot (the crab may be bobbing) and snap shut right away
+        head.localPosition = ToLocal(target) - (Vector3)Rotate(snapOffset, headAngle);
+        fingerAngle = Mathf.MoveTowards(fingerAngle, fingerClosedAngle,
+            Mathf.Abs(fingerClosedAngle - fingerOpenAngle) * Time.deltaTime / Mathf.Max(0.01f, snapTime));
 
-        // Show the circle only shortly before the snap
-        float untilSnap = (approachTime - phaseTimer) + lockTime + lungeTime + snapTime;
-        if (untilSnap <= warningTime) ShowCircle();
-
-        if (phaseTimer >= approachTime)
+        if (Mathf.Approximately(fingerAngle, fingerClosedAngle))
         {
-            lockWrist = head.localPosition;
-            ShowCircle();
-            if (current.circle != null) current.circle.Lock();
-            Enter(Phase.Lock);
-        }
-    }
-
-    private void UpdateLock()
-    {
-        // Stop, turn to the spot and shake: the circle is solid now
-        Vector3 locked = ToLocal(lockedPoint);
-        AimAt(locked, lockWrist + (Vector3)Rotate(snapOffset, headAngle));
-        head.localPosition = lockWrist + (Vector3)(Random.insideUnitCircle * WorldToLocal(lockShake));
-        fingerAngle = fingerOpenAngle - 4f;
-
-        if (phaseTimer >= lockTime)
-        {
-            head.localPosition = lockWrist;
-            lungeFrom = lockWrist;
-            Enter(Phase.Lunge);
-        }
-    }
-
-    private void UpdateLunge()
-    {
-        float k = Mathf.Clamp01(phaseTimer / Mathf.Max(0.01f, lungeTime));
-        Vector3 lungeTo = ToLocal(lockedPoint) - (Vector3)Rotate(snapOffset, headAngle);
-        head.localPosition = Vector3.Lerp(lungeFrom, lungeTo, k * k); // Speeds up
-
-        if (k >= 1f)
-        {
-            // Snap!
-            fingerAngle = Mathf.MoveTowards(fingerAngle, fingerClosedAngle,
-                Mathf.Abs(fingerClosedAngle - fingerOpenAngle) * Time.deltaTime / Mathf.Max(0.01f, snapTime));
-            if (Mathf.Approximately(fingerAngle, fingerClosedAngle))
-            {
-                PopCircle(current.circle);
-                current.circle = null;
-                if (crab != null) crab.OnClawSnap(this, SnapWorldPosition(), SnapWorldRadius());
-                Enter(Phase.Hold);
-            }
+            PopCircle();
+            if (crab != null) crab.OnClawSnap(this, SnapWorldPosition(), SnapWorldRadius());
+            Enter(Phase.Hold);
         }
     }
 
@@ -302,36 +259,35 @@ public class CrabClaw : MonoBehaviour
     {
         CurrentPhase = phase;
         phaseTimer = 0f;
-        velocity = Vector3.zero;
     }
 
     private void ShowCircle()
     {
-        if (current.circle != null || stopped) return;
-        current.circle = WarningCircle.Create(current.point, current.radius, circleSortingOrder);
+        if (circle != null || stopped) return;
+        circle = WarningCircle.Create(target, targetRadius, circleSortingOrder);
+        circle.Lock();
+    }
+
+    private void PopCircle()
+    {
+        if (circle != null) circle.Pop();
+        circle = null;
     }
 
     void OnDestroy()
     {
-        if (current.circle != null) Destroy(current.circle.gameObject);
-    }
-
-    private static void PopCircle(WarningCircle circle)
-    {
-        if (circle != null) circle.Pop();
+        if (circle != null) Destroy(circle.gameObject);
     }
 
     // ===== POSE =====
 
-    // Turn the claw so the wrist → snap point direction points at the target
-    private void AimAt(Vector3 targetPoint, Vector3 snapPoint)
+    // Claw rotation that points it from the shoulder toward a spot (world), within Max Turn
+    private float AngleToward(Vector3 world)
     {
-        Vector3 wrist = snapPoint - (Vector3)Rotate(snapOffset, headAngle);
-        Vector3 d = targetPoint - wrist;
-        if (d.sqrMagnitude < 0.0001f) return;
+        Vector3 d = ToLocal(world) - shoulder.localPosition;
+        if (d.sqrMagnitude < 0.0001f) return headAngle;
         float desired = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
-        float turn = Mathf.Clamp(Mathf.DeltaAngle(restAngle, desired), -maxTurn, maxTurn);
-        headAngle = Mathf.MoveTowardsAngle(headAngle, turn, 360f * Time.deltaTime);
+        return Mathf.Clamp(Mathf.DeltaAngle(restAngle, desired), -maxTurn, maxTurn);
     }
 
     private void ApplyPose()
@@ -399,8 +355,6 @@ public class CrabClaw : MonoBehaviour
         p.z = 0f;
         return p;
     }
-
-    private float WorldToLocal(float d) => d / Mathf.Max(0.0001f, Mathf.Abs(transform.lossyScale.x));
 
     // World point, kept within reach of the shoulder
     private Vector3 ClampReach(Vector3 world)
