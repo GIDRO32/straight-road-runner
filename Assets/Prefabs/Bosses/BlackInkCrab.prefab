@@ -1534,16 +1534,16 @@ MonoBehaviour:
   exitDuration: 2
   firstVolleyDelay: 1
   spotCount: {x: 4, y: 7}
-  restTime: {x: 2, y: 3}
-  warningLead: 0.8
-  strikeSpeed: {x: 12, y: 24}
-  aimSpread: 0.8
-  strikeGap: 0.15
-  warningTime: 0.35
+  restTime: {x: 3, y: 5}
+  warningLead: 0.75
+  strikeSpeed: {x: 12, y: 20}
+  aimSpread: 1.5
+  strikeGap: 0.6
+  warningTime: 0.6
   circleRadius: 0
   screenMargin: 1
   enragedHealth: 0.5
-  enragedStrikeSpeed: {x: 18, y: 32}
+  enragedStrikeSpeed: {x: 12, y: 24}
   enragedStrikeGap: 0.05
   enragedWarningTime: 0.3
   enragedWalkSpeed: 2.4
