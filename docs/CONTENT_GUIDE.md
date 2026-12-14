@@ -24,7 +24,8 @@ Untick `includeInDemo` to hide something without deleting it.
    (empty = the child named `Kick`), slows the run by `stats.kickSpeedReduction`.
 4. **Duck** (S / Down / D-Pad Down): shrinks the body collider to `duckHeight` of its height (bottom at the feet); no moving
    or attacking. Placeholder Man charges a Super Jump while ducking (C then jumps instead of kicking); Zapaulo only ducks
-   (`HasSuperJump => false`). The animator gets `IsDucking`; Zapaulo has the parameter but no Duck state yet.
+   (`HasSuperJump => false`). The animator gets `IsDucking` (AnyState → Duck while true, Duck → Idle when false).
+   Zapaulo's `duckHeight` is 0.82 (matches the ducked ear tips), Placeholder Man's 0.43.
 
 ## Enemy
 1. Make the prefab (tag `Enemy`, Rigidbody2D, Collider2D). Put a script on it that derives from `EnemyBase`:

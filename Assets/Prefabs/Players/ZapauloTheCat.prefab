@@ -714,6 +714,7 @@ MonoBehaviour:
   punchSpeedReduction: 3
   uppercutHitbox: {fileID: 70451639825620528}
   uppercutSpeedReduction: 2
+  duckHeight: 0.82
   enableSpeedLimiter: 1
   soundEffects: {fileID: 11400000, guid: a4bf2759dce847a4dae21b3be4a56786, type: 2}
   scratchKey: 304
