@@ -68,3 +68,29 @@ MonoBehaviour:
     heightAboveLanes: 1.2
     collectRadius: 0.55
     collectSounds: []
+  mobileControls:
+    showInEditor: 1
+    buttonSprite: {fileID: -965092414, guid: a494d42277a134b4e9b15a78ebf73b98, type: 3}
+    dpadArrowIcon: {fileID: 21300000, guid: bcc3882f6f802c249a12672987811788, type: 3}
+    punchIcon: {fileID: 0}
+    uppercutIcon: {fileID: 0}
+    lowKickIcon: {fileID: 0}
+    buttonColor: {r: 0.4716981, g: 0.4716981, b: 0.4716981, a: 0.3}
+    pressedColor: {r: 1, g: 0.82, b: 0.3, a: 0.65}
+    iconColor: {r: 1, g: 1, b: 1, a: 1}
+    dpadCenter: {x: 260, y: 260}
+    dpadButtonSize: 150
+    dpadSpacing: 150
+    buttonSize: 170
+    punchPosition: {x: -200, y: 200}
+    uppercutPosition: {x: -410, y: 150}
+    lowKickPosition: {x: -190, y: 410}
+    specialButtonSize: 140
+    specialPositions:
+    - {x: -400, y: 380}
+    - {x: -600, y: 250}
+    - {x: -560, y: 470}
+    holdDelay: 0.2
+    holdTolerance: 0.04
+    swipeDistance: 0.08
+    swipeMaxTime: 0.35
