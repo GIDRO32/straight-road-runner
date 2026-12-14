@@ -89,6 +89,10 @@ Boss attacks call `HitPlayer(movement)`: damage/stun from the boss's stats, and 
 Hit sounds, flash on hit, and the fade-out of every sprite on death are handled by `BossBase`/`EnemyBase`.
 `WarningCircle.Create(position, radius, sortingOrder)` makes a red warning circle (`Lock()` = solid, `Pop()` = gone) for any boss attack.
 
+**Testing a boss:** TestScene has a `Boss Test Button` object (`BossTestButton`): in Play mode, the buttons in the
+top right corner pick a boss (`<` / `>`), **Summon** it, then **Defeat** or **Remove** it. Add the component to any
+scene; in a stage scene it starts the full fight through `BossDirector` (warning and music included).
+
 ### Black Ink Crab
 `Assets/Prefabs/Bosses/BlackInkCrab.prefab`, built from the slices of `BlackInkCrab_parts.png`:
 `Rig` (bobs) → `BackClaw`/`FrontClaw`, `Legs` (pivots at the hips), `Body` + `Head/UpperJaw` (hurtboxes), `Head/JawPivot`, `Head/Eye`.
