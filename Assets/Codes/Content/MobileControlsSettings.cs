@@ -32,17 +32,17 @@ public class MobileControlsSettings
     [Tooltip("Distance from the D-Pad center to each arrow")]
     public float dpadSpacing = 150f;
     public float buttonSize = 170f;
-    [Tooltip("From the bottom right corner (x is negative)")]
-    public Vector2 punchPosition = new Vector2(-200f, 200f);
-    public Vector2 uppercutPosition = new Vector2(-410f, 150f);
-    public Vector2 lowKickPosition = new Vector2(-190f, 410f);
+    [Tooltip("From the bottom right corner (x is negative). One row: Punch, Uppercut, Low Kick")]
+    public Vector2 punchPosition = new Vector2(-540f, 170f);
+    public Vector2 uppercutPosition = new Vector2(-340f, 170f);
+    public Vector2 lowKickPosition = new Vector2(-140f, 170f);
     public float specialButtonSize = 140f;
-    [Tooltip("Slots for the character's extra buttons (Special 1-3), from the bottom right corner")]
+    [Tooltip("Slots for the character's extra buttons (Special 1-3), from the bottom right corner: a row above the base buttons")]
     public Vector2[] specialPositions =
     {
-        new Vector2(-400f, 380f),
-        new Vector2(-600f, 250f),
-        new Vector2(-560f, 470f),
+        new Vector2(-540f, 380f),
+        new Vector2(-340f, 380f),
+        new Vector2(-140f, 380f),
     };
 
     [Header("Gestures (on the free part of the screen)")]

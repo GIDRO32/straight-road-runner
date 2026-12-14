@@ -2908,6 +2908,7 @@ GameObject:
   - component: {fileID: 7150060853017352377}
   - component: {fileID: 5817554885835268264}
   - component: {fileID: 4356905539512554214}
+  - component: {fileID: 5215178907886727999}
   m_Layer: 0
   m_Name: Pause
   m_TagString: Untagged
@@ -5319,3 +5320,15 @@ MonoBehaviour:
   animationType: 2
   canvasGroup: {fileID: 2599847384006549291}
   panelRect: {fileID: 5853989581432487697}
+--- !u!114 &5215178907886727999
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5215178907886727167}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5cd6017bea074fbba811d7fd68f20462, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 

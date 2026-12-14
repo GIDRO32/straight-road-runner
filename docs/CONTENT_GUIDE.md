@@ -256,7 +256,7 @@ On phones the game runs at 60 FPS and the screen doesn't dim (`MobilePlatformSet
 | Control | Keyboard | Touch |
 |---|---|---|
 | Left / Right / Up (jump) / Down | A D W S, arrows, Space | 8-way D-Pad (bottom left; slide between arrows, diagonals press two) |
-| Punch / Uppercut / Low Kick | Z / X / V | buttons (bottom right) |
+| Punch / Uppercut / Low Kick | Z / X / V | one row of buttons, bottom right (character buttons in a row above) |
 | Special 1–3 | (the character's own keys) | the character's extra buttons |
 | SwipeLeft/Right/Up/Down | – | quick swipe on the free part of the screen |
 | Hold / TwoFingerHold | – | one / two fingers held still on the free part of the screen |
@@ -281,7 +281,7 @@ read them in that character's Movement with `GameInput.Pressed(GameControl.Speci
 **Tools ▸ Straight Road Runner ▸ Update Music Index**), so just drop songs into the folders as before.
 
 **Saves on Android**: Save / Load use the in-game file list (the "open folder" button is hidden on phones).
-The intro says "Tap to Start" on phones (`IntroControl ▸ mobileInstructions`).
+The in-game **Pause** button works by touch/click through `PauseButton` (same as Esc / P). The intro says "Tap to Start" on phones (`IntroControl ▸ mobileInstructions`).
 
 ## Tasks, shop and save UI
 Open `MainMenu` and run **Tools ▸ Straight Road Runner ▸ Build Tasks, Shop and Save UI**, then save the scene.

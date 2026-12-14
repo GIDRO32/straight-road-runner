@@ -82,14 +82,14 @@ MonoBehaviour:
     dpadButtonSize: 150
     dpadSpacing: 150
     buttonSize: 170
-    punchPosition: {x: -200, y: 200}
-    uppercutPosition: {x: -410, y: 150}
-    lowKickPosition: {x: -190, y: 410}
+    punchPosition: {x: -540, y: 170}
+    uppercutPosition: {x: -340, y: 170}
+    lowKickPosition: {x: -140, y: 170}
     specialButtonSize: 140
     specialPositions:
-    - {x: -400, y: 380}
-    - {x: -600, y: 250}
-    - {x: -560, y: 470}
+    - {x: -540, y: 380}
+    - {x: -340, y: 380}
+    - {x: -140, y: 380}
     holdDelay: 0.2
     holdTolerance: 0.04
     swipeDistance: 0.08
