@@ -65,9 +65,15 @@ MonoBehaviour:
     description: Upward strike.
     pcInput: X
     mobileInput: Uppercut button
+  - moveName: Low Kick
+    icon: {fileID: 21300000, guid: 107ba25ea94063b41a46ea055342aaa9, type: 3}
+    description: Kick low in front of you. Hits enemies, walls and signs.
+    pcInput: C
+    mobileInput: Low Kick button
   - moveName: Super Jump
     icon: {fileID: 21300000, guid: 459e2a468b3ea2346959762c540bf808, type: 3}
     description: Charge while ducking, then launch high into the air. Costs 30 stamina.
+      While ducking, C is Super Jump instead of Low Kick.
     pcInput: Hold S / Down to charge, then C
     mobileInput: Duck with D-Pad Down, then swipe up
   - moveName: Air Dash

@@ -16,6 +16,15 @@ Untick `includeInDemo` to hide something without deleting it.
    and `mobileInput` (touch, e.g. `Punch button`, `Hold the screen`, `Swipe up`). Character Select shows it as
    `[Icon] Name` / description / `PC: …` / `Mobile: …`; an empty control line is hidden.
    The stats are applied to the prefab when it spawns.
+3. **Attacks** (Punch, Uppercut, Low Kick) all work the same way: a trigger parameter (`TriggerPunch`, `TriggerUppercut`,
+   `TriggerKick`) with an Any State transition into the attack state, and events on the clip (loop off):
+   `ActivateHitbox` / `DeactivateHitbox` / `EndPunch`, `ActivateUppercutHitbox` / `DeactivateUppercutHitbox` / `EndUppercut`,
+   `ActivateKickHitbox` / `DeactivateKickHitbox` / `EndKick`. Each hitbox is a child tagged `Hits` with a trigger collider
+   and `Hitbox` (its name contains Punch / Uppercut / Kick for the hit sound). Low Kick: key **C**, `kickHitbox`
+   (empty = the child named `Kick`), slows the run by `stats.kickSpeedReduction`.
+4. **Duck** (S / Down / D-Pad Down): shrinks the body collider to `duckHeight` of its height (bottom at the feet); no moving
+   or attacking. Placeholder Man charges a Super Jump while ducking (C then jumps instead of kicking); Zapaulo only ducks
+   (`HasSuperJump => false`). The animator gets `IsDucking`; Zapaulo has the parameter but no Duck state yet.
 
 ## Enemy
 1. Make the prefab (tag `Enemy`, Rigidbody2D, Collider2D). Put a script on it that derives from `EnemyBase`:
@@ -256,14 +265,12 @@ On phones the game runs at 60 FPS and the screen doesn't dim (`MobilePlatformSet
 | Control | Keyboard | Touch |
 |---|---|---|
 | Left / Right / Up (jump) / Down | A D W S, arrows, Space | 8-way D-Pad (bottom left; slide between arrows, diagonals press two) |
-| Punch / Uppercut / Low Kick | Z / X / V | one row of buttons, bottom right (character buttons in a row above) |
+| Punch / Uppercut / Low Kick | Z / X / C | one row of buttons, bottom right (character buttons in a row above) |
 | Special 1–3 | (the character's own keys) | the character's extra buttons |
 | SwipeLeft/Right/Up/Down | – | quick swipe on the free part of the screen |
 | Hold / TwoFingerHold | – | one / two fingers held still on the free part of the screen |
 Placeholder Man: Hold = Super Run, swipe up while ducking = Super Jump, swipe left/right in the air = Air Dash.
-Zapaulo: Hold = Aggressive Scratching, two-finger hold = Platform Grasp.
-**Low Kick** has its key and button but does nothing yet: fill in `Movement.LowKick()` (or override it per character)
-once the animation exists.
+Zapaulo: Hold = Aggressive Scratching, two-finger hold = Platform Grasp (keyboard: hold V).
 
 **TouchControls** is built in code when the player appears, only on phones. Touches that start on real UI (Pause,
 open panels) are left alone; the controls hide while paused and after game over.

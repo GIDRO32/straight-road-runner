@@ -720,7 +720,7 @@ MonoBehaviour:
   scratchHitbox: {fileID: 1808116423497401932}
   scratchStaminaPerSecond: 20
   scratchHitInterval: 0.25
-  graspKey: 99
+  graspKey: 118
   graspStaminaPerSecond: 70
   graspRange: 15
   graspSpeed: 25

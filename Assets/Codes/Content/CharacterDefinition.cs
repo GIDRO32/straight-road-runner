@@ -14,6 +14,7 @@ public class CharacterStats
     [Header("Combat")]
     public float punchSpeedReduction = 4f;
     public float uppercutSpeedReduction = 2f;
+    public float kickSpeedReduction = 3f;
 
     [Header("Stamina")]
     public float maxStamina = 100f;

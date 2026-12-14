@@ -9,7 +9,7 @@ public enum GameControl
 {
     // D-Pad (keyboard: A / D / W / S, arrows, Space = Up)
     Left, Right, Up, Down,
-    // Base buttons every character has (keyboard: Z, X, V)
+    // Base buttons every character has (keyboard: Z, X, C)
     Punch, Uppercut, LowKick,
     // Extra buttons for moves that need one (CharacterDefinition ▸ Mobile Buttons). No keys: characters read their own.
     Special1, Special2, Special3,
@@ -34,7 +34,7 @@ public static class GameInput
         new[] { KeyCode.S, KeyCode.DownArrow },
         new[] { KeyCode.Z },
         new[] { KeyCode.X },
-        new[] { KeyCode.V },
+        new[] { KeyCode.C }, // Low Kick (Placeholder Man's Super Jump while ducking)
     };
 
     /// <summary>The touch controls are on screen (phone, or testing them in the Editor).</summary>
