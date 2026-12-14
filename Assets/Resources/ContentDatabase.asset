@@ -71,12 +71,12 @@ MonoBehaviour:
   mobileControls:
     showInEditor: 1
     buttonSprite: {fileID: -965092414, guid: a494d42277a134b4e9b15a78ebf73b98, type: 3}
-    dpadArrowIcon: {fileID: 21300000, guid: bcc3882f6f802c249a12672987811788, type: 3}
-    punchIcon: {fileID: 0}
-    uppercutIcon: {fileID: 0}
-    lowKickIcon: {fileID: 0}
+    dpadArrowIcon: {fileID: 21300000, guid: b02b9a04406e4b94bb1361e51fcc44e6, type: 3}
+    punchIcon: {fileID: 21300000, guid: 62e1417ea4b9d24488bc29b7c43c7ef4, type: 3}
+    uppercutIcon: {fileID: 21300000, guid: 0e2f47f7d5338d340b2704a39f7d7add, type: 3}
+    lowKickIcon: {fileID: 21300000, guid: 107ba25ea94063b41a46ea055342aaa9, type: 3}
     buttonColor: {r: 0.4716981, g: 0.4716981, b: 0.4716981, a: 0.3}
-    pressedColor: {r: 1, g: 0.82, b: 0.3, a: 0.65}
+    pressedColor: {r: 0, g: 0.615113, b: 1, a: 0.65}
     iconColor: {r: 1, g: 1, b: 1, a: 1}
     dpadCenter: {x: 260, y: 260}
     dpadButtonSize: 150

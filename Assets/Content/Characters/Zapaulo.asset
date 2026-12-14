@@ -49,30 +49,33 @@ MonoBehaviour:
   - moveName: Run
     icon: {fileID: 0}
     description: Run along the road.
-    pcInput: 'A / D or Left / Right'
+    pcInput: A / D or Left / Right
     mobileInput: D-Pad Left / Right
   - moveName: Jump
     icon: {fileID: 0}
     description: Jump.
-    pcInput: 'Space, W or Up'
+    pcInput: Space, W or Up
     mobileInput: D-Pad Up
   - moveName: Punch
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: 62e1417ea4b9d24488bc29b7c43c7ef4, type: 3}
     description: Punch enemies, walls and signs in front of you.
     pcInput: Z
     mobileInput: Punch button
   - moveName: Uppercut
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: 0e2f47f7d5338d340b2704a39f7d7add, type: 3}
     description: Upward strike.
     pcInput: X
     mobileInput: Uppercut button
   - moveName: Platform Grasp
-    icon: {fileID: 0}
-    description: Pulls Zapaulo onto the nearest platform above him. Drains 70 stamina per second.
+    icon: {fileID: 21300000, guid: 68895dba58b2b684b80c8c477ba91c29, type: 3}
+    description: Pulls Zapaulo onto the nearest platform above him. Drains 70 stamina
+      per second.
     pcInput: Hold C
     mobileInput: Hold the screen with two fingers
   - moveName: Aggressive Scratching
-    icon: {fileID: 0}
-    description: Hold to attack in all directions at the same time. Drains 20 stamina per second.
+    icon: {fileID: 21300000, guid: a86a7afbc2efe9b428c5e69150ffdc76, type: 3}
+    description: Hold to attack in all directions at the same time. Drains 20 stamina
+      per second.
     pcInput: Hold Shift
     mobileInput: Hold the screen
+  mobileButtons: []
