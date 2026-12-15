@@ -1540,7 +1540,7 @@ MonoBehaviour:
   aimSpread: 1.5
   strikeGap: 0.6
   warningTime: 0.6
-  circleRadius: 0
+  circleRadius: 1
   screenMargin: 1
   enragedHealth: 0.5
   enragedStrikeSpeed: {x: 12, y: 24}
