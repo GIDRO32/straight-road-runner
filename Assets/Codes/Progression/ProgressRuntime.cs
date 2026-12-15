@@ -102,7 +102,7 @@ public class ProgressRuntime : MonoBehaviour
         var scaler = canvasGo.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand; // Whole 1920x1080 always fits (tablets too)
 
         var panel = new GameObject("Toast", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
         var rt = (RectTransform)panel.transform;

@@ -58,7 +58,8 @@ public static class ProgressionUiBuilder
         BuildSettingsButtons(refs, tutorialLabel, saveManager, loadManager);
 
         // Shard counters
-        GameObject menuCounter = BuildShardCounter(refs.mainMenu, new Vector2(800, 455), shard);
+        GameObject menuCounter = BuildShardCounter(refs.mainMenu, new Vector2(-160, -85), shard);
+        PinTo(menuCounter, TopRight, new Vector2(-160, -85)); // Top right corner on any screen
         Undo.RegisterCreatedObjectUndo(menuCounter, "Create Shard Counter");
         foreach (string panel in new[] { "StageSelect/Frame", "CharacterSelect/Frame" })
         {

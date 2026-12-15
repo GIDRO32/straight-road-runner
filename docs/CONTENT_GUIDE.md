@@ -298,6 +298,14 @@ read them in that character's Movement with `GameInput.Pressed(GameControl.Speci
 **Saves on Android**: Save / Load use the in-game file list (the "open folder" button is hidden on phones).
 The in-game **Pause** button works by touch/click through `PauseButton` (same as Esc / P). The intro says "Tap to Start" on phones (`IntroControl ▸ mobileInstructions`).
 
+### Screen sizes (phones and tablets)
+Every UI canvas uses a 1920×1080 reference with **Screen Match Mode = Expand**: the whole 1920×1080 area always fits on
+screen. Wider phones get extra room left and right; 4:3 tablets get extra room above and below. Nothing is cut off.
+To keep an element in a corner on every screen, **anchor it to that corner** (Rect Transform anchor presets) rather than
+placing it far from the center. The score/stamina (top left), Pause and the shard counter (top right), the Select
+Stage/Character buttons (bottom right) and the main menu buttons (left edge) are anchored that way. Full-screen panels
+stretch (anchors 0–1) so they cover any screen. Preview in the Game view with 16:9, 20:9 and 4:3 resolutions.
+
 ## Tasks, shop and save UI
 Open `MainMenu` and run **Tools ▸ Straight Road Runner ▸ Build Tasks, Shop and Save UI**, then save the scene.
 - The main menu's **How to play?** button becomes **Tasks** (task list with progress bars, Shard balance, Epic Sign shop).

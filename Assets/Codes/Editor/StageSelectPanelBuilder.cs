@@ -19,7 +19,8 @@ public static class StageSelectPanelBuilder
     public const string OpenButtonName = "SelectStageButton";
 
     // Layout (canvas reference resolution is 1920x1080)
-    public static readonly Vector2 OpenButtonPos = new Vector2(720, -380); // Bottom right, above the version text
+    public static readonly Vector2 OpenButtonAnchor = new Vector2(1f, 0f);  // Pinned to the bottom right corner
+    public static readonly Vector2 OpenButtonPos = new Vector2(-240, 160);  // From that corner, above the version text
     public static readonly Vector2 OpenButtonSize = new Vector2(420, 110);
 
     [MenuItem("Tools/Straight Road Runner/Build Stage Select Panel")]
@@ -43,13 +44,14 @@ public static class StageSelectPanelBuilder
         ReadStyle(refs.canvas); // Before deleting the old panel, it's one of the style sources
 
         // Keep the button where the user placed it when rebuilding
-        Vector2 buttonPos = OpenButtonPos, buttonSize = OpenButtonSize;
+        Vector2 buttonPos = OpenButtonPos, buttonSize = OpenButtonSize, buttonAnchor = OpenButtonAnchor;
         string buttonLabel = "Select Stage";
         if (existingButton != null)
         {
             var rect = existingButton.GetComponent<RectTransform>();
             buttonPos = rect.anchoredPosition;
             buttonSize = rect.sizeDelta;
+            buttonAnchor = rect.anchorMin;
             TMP_Text label = existingButton.GetComponentInChildren<TMP_Text>(true);
             if (label != null) buttonLabel = label.text;
         }
@@ -61,6 +63,7 @@ public static class StageSelectPanelBuilder
         Undo.RegisterCreatedObjectUndo(panel, "Create Stage Select Panel");
 
         Button openButton = MakeButton(refs.mainMenu, OpenButtonName, buttonLabel, buttonPos, buttonSize, 50);
+        PinTo(openButton.gameObject, buttonAnchor, buttonPos);
         UnityEventTools.AddPersistentListener(openButton.onClick, panelManager.OpenPanel);
         Undo.RegisterCreatedObjectUndo(openButton.gameObject, "Create Select Stage Button");
 

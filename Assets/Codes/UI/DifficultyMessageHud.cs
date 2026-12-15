@@ -183,7 +183,7 @@ public class DifficultyMessageHud : MonoBehaviour
         var scaler = canvasGo.GetComponent<UnityEngine.UI.CanvasScaler>();
         scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = UnityEngine.UI.CanvasScaler.ScreenMatchMode.Expand; // Whole 1920x1080 always fits (tablets too)
         return canvasGo.transform;
     }
 }
