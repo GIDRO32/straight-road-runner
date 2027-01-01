@@ -63,7 +63,7 @@ public class LoadGamePanel : MonoBehaviour
         if (chooseFileButton != null) chooseFileButton.gameObject.SetActive(UseDialog);
         if (selectedFileText != null) selectedFileText.gameObject.SetActive(UseDialog);
         if (fileListRoot != null) fileListRoot.SetActive(!UseDialog);
-        if (openFolderButton != null) openFolderButton.gameObject.SetActive(!UseDialog);
+        if (openFolderButton != null) openFolderButton.gameObject.SetActive(!UseDialog && !Application.isMobilePlatform);
         if (refreshButton != null) refreshButton.gameObject.SetActive(!UseDialog);
 
         SelectFile(null);

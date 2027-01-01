@@ -25,6 +25,8 @@ public class IntroControl : MonoBehaviour
     private CanvasGroup blackScreen;
     private SpriteRenderer portalCG;
     public TMP_Text insctructionsText;
+    [Tooltip("Replaces the instructions text on phones (\"Press Space to Start\" there)")]
+    public string mobileInstructions = "Tap to Start";
     private float portalAlpha = 0f;
     private bool countdownStarted = false;
     public DifficultyManager difficultyManager;
@@ -96,6 +98,8 @@ public class IntroControl : MonoBehaviour
         countdownStarted = true;
         portalTimerSlider.gameObject.SetActive(true);
         insctructionsText.gameObject.SetActive(true);
+        if (Application.isMobilePlatform && !string.IsNullOrEmpty(mobileInstructions))
+            insctructionsText.text = mobileInstructions;
         portalTimerSlider.maxValue = countdownTime;
         portalTimerSlider.value = countdownTime;
 
@@ -105,7 +109,7 @@ public class IntroControl : MonoBehaviour
             timer -= Time.unscaledDeltaTime;
             portalTimerSlider.value = timer;
 
-            if (Input.GetKeyDown(KeyCode.Space))
+            if (Input.GetKeyDown(KeyCode.Space) || TappedScreen())
             {
                 timer = 0f;
             }
@@ -114,6 +118,19 @@ public class IntroControl : MonoBehaviour
 
         // Player appears
         SpawnPlayerAndStartGame();
+    }
+
+    // A finger touched the screen this frame (not on a button such as Pause)
+    private static bool TappedScreen()
+    {
+        for (int i = 0; i < Input.touchCount; i++)
+        {
+            Touch touch = Input.GetTouch(i);
+            if (touch.phase != TouchPhase.Began) continue;
+            var events = UnityEngine.EventSystems.EventSystem.current;
+            if (events == null || !events.IsPointerOverGameObject(touch.fingerId)) return true;
+        }
+        return false;
     }
 
     // IntroControl.cs - ONLY CHANGED PART (SpawnPlayerAndStartGame)

@@ -17,6 +17,7 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 3271d4e5c7c7ff04ca77d669281f98c9, type: 3}
   sortOrder: 0
   includeInDemo: 1
+  unlockCost: 0
   prefab: {fileID: 2307271194614268369, guid: 156dbc3b28ad2a04688113985759f0c7, type: 3}
   selectArtwork: {fileID: 21300000, guid: c98cf3f4a1a4fa3428364aeffbf7d86d, type: 3}
   menuArt: {fileID: 7016671460718563191, guid: 835a99f23d889af498e6200773260c2b, type: 3}
@@ -40,30 +41,44 @@ MonoBehaviour:
     maxStamina: 100
   moveset:
   - moveName: Run
-    input: A / D or Left / Right
+    icon: {fileID: 0}
     description: Run along the road.
-    icon: {fileID: 0}
+    pcInput: A / D or Left / Right
+    mobileInput: D-Pad Left / Right
   - moveName: Jump
-    input: Space, W or Up
+    icon: {fileID: 0}
     description: Jump. Keeps Super Run speed when jumping while super running.
-    icon: {fileID: 0}
+    pcInput: Space, W or Up
+    mobileInput: D-Pad Up
   - moveName: Super Run
-    input: Hold Left Shift
+    icon: {fileID: 21300000, guid: a7d0faf188213804493f683549d173a4, type: 3}
     description: Run much faster on the ground. Drains stamina.
-    icon: {fileID: 0}
+    pcInput: Hold Left Shift
+    mobileInput: Hold the screen
   - moveName: Punch
-    input: Z
+    icon: {fileID: 21300000, guid: 62e1417ea4b9d24488bc29b7c43c7ef4, type: 3}
     description: Punch enemies, walls and signs in front of you.
-    icon: {fileID: 0}
+    pcInput: Z
+    mobileInput: Punch button
   - moveName: Uppercut
-    input: X
+    icon: {fileID: 21300000, guid: 0e2f47f7d5338d340b2704a39f7d7add, type: 3}
     description: Upward strike.
-    icon: {fileID: 0}
+    pcInput: X
+    mobileInput: Uppercut button
+  - moveName: Low Kick
+    icon: {fileID: 21300000, guid: 107ba25ea94063b41a46ea055342aaa9, type: 3}
+    description: Kick low in front of you. Hits enemies, walls and signs.
+    pcInput: C
+    mobileInput: Low Kick button
   - moveName: Super Jump
-    input: Hold S / Down to charge, then C
+    icon: {fileID: 21300000, guid: 459e2a468b3ea2346959762c540bf808, type: 3}
     description: Charge while ducking, then launch high into the air. Costs 30 stamina.
-    icon: {fileID: 0}
+      While ducking, C is Super Jump instead of Low Kick.
+    pcInput: Hold S / Down to charge, then C
+    mobileInput: Duck with D-Pad Down, then swipe up
   - moveName: Air Dash
-    input: Double-tap A / D in the air
+    icon: {fileID: 21300000, guid: 66ad3fd3cd3c2b04986dcb4026c6b14e, type: 3}
     description: Quick dash in the air. Costs 5 stamina.
-    icon: {fileID: 0}
+    pcInput: Double-tap A / D in the air
+    mobileInput: Swipe left / right in the air
+  mobileButtons: []

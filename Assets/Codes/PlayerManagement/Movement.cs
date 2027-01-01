@@ -31,6 +31,13 @@ public class Movement : MonoBehaviour
     public float punchSpeedReduction = 4f;
     public GameObject uppercutHitbox;
     public float uppercutSpeedReduction = 2f;
+    [Tooltip("Low Kick hitbox (child tagged \"Hits\" with Hitbox). Empty = the child named \"Kick\".")]
+    public GameObject kickHitbox;
+    public float kickSpeedReduction = 3f;
+
+    [Header("Duck")]
+    [Tooltip("While ducking the body collider is this part of its height, its bottom staying at the feet")]
+    [Range(0.2f, 1f)] public float duckHeight = 0.43f;
 
     // State variables
     protected bool isFacingRight = false;
@@ -39,6 +46,7 @@ public class Movement : MonoBehaviour
     protected bool isSuperRunning = false;
     protected bool isPunching = false;
     protected bool isUppercutting = false;
+    protected bool isKicking = false;
     protected bool isDashing = false;
     protected bool isDucking = false;
     protected bool canSuperJump = false;
@@ -72,6 +80,7 @@ public class Movement : MonoBehaviour
 
     protected bool punchHitSomething = false;
     protected bool uppercutHitSomething = false;
+    protected bool kickHitSomething = false;
     protected float groundCheckCooldown = 0f;
     protected const float GROUND_CHECK_DELAY = 0.1f;
     protected virtual void Start()
@@ -94,6 +103,12 @@ public class Movement : MonoBehaviour
 
         punchHitbox.SetActive(false);
         uppercutHitbox.SetActive(false);
+        if (kickHitbox == null)
+        {
+            Transform kick = FindChild(transform, "Kick");
+            if (kick != null) kickHitbox = kick.gameObject;
+        }
+        if (kickHitbox != null) kickHitbox.SetActive(false);
         defaultColliderSize = playerCollider.size;
         defaultColliderOffset = playerCollider.offset;
 
@@ -116,16 +131,30 @@ public class Movement : MonoBehaviour
         dashSpeedMultiplier = stats.dashSpeedMultiplier;
         punchSpeedReduction = stats.punchSpeedReduction;
         uppercutSpeedReduction = stats.uppercutSpeedReduction;
+        kickSpeedReduction = stats.kickSpeedReduction;
+    }
+
+    private static Transform FindChild(Transform root, string name)
+    {
+        foreach (Transform child in root)
+        {
+            if (child.name == name) return child;
+            Transform found = FindChild(child, name);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     protected virtual void Update()
     {
         if (isStunned) return;
 
+        bool wasDucking = isDucking;
         HandleDuckAndSuperJump();
 
-        // Stop here if ducking - don't process other inputs
-        if (isDucking) return;
+        // Stop here if ducking - don't process other inputs.
+        // Also on the frame the duck ends: the C that just super-jumped mustn't also kick.
+        if (isDucking || wasDucking) return;
 
         float horizontalInput = ReadHorizontalInput();
         FlipSprite(horizontalInput);
@@ -138,16 +167,12 @@ public class Movement : MonoBehaviour
 
     // ===== MOVES (override or skip these in a character's own Movement subclass) =====
 
-    protected float ReadHorizontalInput()
-    {
-        if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) return -1f;
-        if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) return 1f;
-        return 0f;
-    }
+    // Keyboard and touch both come through GameInput (D-Pad / A, D, arrows)
+    protected float ReadHorizontalInput() => GameInput.Horizontal;
 
     protected virtual void HandleDuckAndSuperJump()
     {
-        bool holdingDown = Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow);
+        bool holdingDown = GameInput.Held(GameControl.Down);
 
         // Duck & Charge SuperJump
         if (holdingDown && isOnGround && !isDucking)
@@ -158,6 +183,8 @@ public class Movement : MonoBehaviour
         {
             StopDucking();
         }
+
+        if (!HasSuperJump) return; // Just ducking
 
         // Charge SuperJump while ducking
         if (isDucking && isOnGround)
@@ -184,7 +211,9 @@ public class Movement : MonoBehaviour
         }
 
         // Perform SuperJump
-        if (Input.GetKeyDown(KeyCode.C) && canSuperJump && isOnGround && isDucking)
+        // Keyboard: C (Low Kick when standing, Super Jump when ducking). Touch: swipe up while ducking with the D-Pad
+        bool superJumpPressed = Input.GetKeyDown(KeyCode.C) || GameInput.Pressed(GameControl.SwipeUp);
+        if (superJumpPressed && canSuperJump && isOnGround && isDucking)
         {
             if (playerData != null && playerData.currentStamina >= 30f)
             {
@@ -199,7 +228,8 @@ public class Movement : MonoBehaviour
 
     protected virtual void HandleSuperRun()
     {
-        isSuperRunning = Input.GetKey(KeyCode.LeftShift) && isOnGround;
+        // Keyboard: hold Shift. Touch: hold a finger on the screen
+        isSuperRunning = (Input.GetKey(KeyCode.LeftShift) || GameInput.Held(GameControl.Hold)) && isOnGround;
         animator.SetBool("IsSuperRunning", isSuperRunning);
 
         // ✅ Control both trail and particles
@@ -217,7 +247,7 @@ public class Movement : MonoBehaviour
 
     protected virtual void HandleJump(float horizontalInput)
     {
-        if ((Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow)) && isOnGround)
+        if (GameInput.Pressed(GameControl.Up) && isOnGround) // Space / W / Up, or D-Pad Up
         {
             float jumpSpeed = isSuperRunning ? superRunSpeed : runSpeed;
             rb.velocity = new Vector2(horizontalInput * jumpSpeed, jumpHeight);
@@ -227,12 +257,16 @@ public class Movement : MonoBehaviour
         }
     }
 
-    protected virtual bool CanAttack => !isPunching && !isUppercutting;
+    /// <summary>Ducking charges a Super Jump (Placeholder Man). False = ducking only (Zapaulo).</summary>
+    protected virtual bool HasSuperJump => true;
+
+    protected virtual bool CanAttack => !isPunching && !isUppercutting && !isKicking;
+    protected bool IsAttacking => isPunching || isUppercutting || isKicking;
 
     protected virtual void HandleAttacks()
     {
-        // Punching
-        if (Input.GetKeyDown(KeyCode.Z) && CanAttack)
+        // Punching (Z / Punch button)
+        if (GameInput.Pressed(GameControl.Punch) && CanAttack)
         {
             isPunching = true;
             punchHitSomething = false;
@@ -241,8 +275,8 @@ public class Movement : MonoBehaviour
             soundEffects?.PlayWhoosh();
         }
 
-        // Uppercutting
-        if (Input.GetKeyDown(KeyCode.X) && CanAttack)
+        // Uppercutting (X / Uppercut button)
+        if (GameInput.Pressed(GameControl.Uppercut) && CanAttack)
         {
             isUppercutting = true;
             uppercutHitSomething = false;
@@ -250,15 +284,46 @@ public class Movement : MonoBehaviour
             runSpeed -= uppercutSpeedReduction;
             soundEffects?.PlayWhoosh();
         }
+
+        // Low Kick (C / Low Kick button). Not while ducking: there C is Super Jump (Update stops before attacks)
+        if (GameInput.Pressed(GameControl.LowKick) && CanAttack)
+            LowKick();
+    }
+
+    /// <summary>Low Kick, like Punch: the Kick animation's events turn the hitbox on and off and end it.</summary>
+    protected virtual void LowKick()
+    {
+        if (kickHitbox == null) return;
+
+        isKicking = true;
+        kickHitSomething = false;
+        animator.SetTrigger("TriggerKick");
+        runSpeed -= kickSpeedReduction;
+        soundEffects?.PlayWhoosh();
     }
 
     protected virtual void HandleAirDash(float horizontalInput)
     {
-        if (!isOnGround && (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.D) ||
-                Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.RightArrow)))
+        // Touch: swipe left / right in the air dashes at once
+        if (!isOnGround && (GameInput.Pressed(GameControl.SwipeLeft) || GameInput.Pressed(GameControl.SwipeRight)))
+        {
+            float direction = GameInput.Pressed(GameControl.SwipeLeft) ? -1f : 1f;
+            if (playerData.currentStamina >= 5 && Time.time - lastDashTime > dashCooldown)
+            {
+                playerData.currentStamina = Mathf.Max(0, playerData.currentStamina - 5f);
+                playerData.UpdateStaminaUI();
+                StartCoroutine(SideDash(direction));
+            }
+            return;
+        }
+
+        // Keyboard: double-tap left / right in the air (not the D-Pad: sliding the thumb would dash by accident)
+        bool leftPressed = Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow);
+        bool rightPressed = Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow);
+        if (!isOnGround && (leftPressed || rightPressed))
         {
             float currentTime = Time.time;
-            KeyCode currentKey = Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow) ? KeyCode.A : KeyCode.D;
+            KeyCode currentKey = leftPressed ? KeyCode.A : KeyCode.D;
 
             if (lastKey == currentKey && currentTime - lastInputTime < 0.25f && playerData.currentStamina >= 5)
             {
@@ -288,9 +353,12 @@ public class Movement : MonoBehaviour
         float currentRunSpeed = runSpeed;
         isOnGround = Mathf.Abs(rb.velocity.y) < 0.01f;
         SyncLanding();
+        SyncEnemyFooting();
 
         if (isPunching || isUppercutting)
             currentRunSpeed -= punchSpeedReduction;
+        else if (isKicking)
+            currentRunSpeed -= kickSpeedReduction;
         else
             currentRunSpeed = isSuperRunning || superJumping ? superRunSpeed : runSpeed;
 
@@ -317,10 +385,7 @@ public class Movement : MonoBehaviour
         // Only allow movement if not ducking
         if (!isDucking)
         {
-            if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow))
-                horizontalInput = -1f;
-            else if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow))
-                horizontalInput = 1f;
+            horizontalInput = GameInput.Horizontal;
         }
 
         if (horizontalInput < 0)
@@ -376,8 +441,11 @@ public class Movement : MonoBehaviour
         duckTime = 0f;
         isChargingSuperJump = false;
         animator.SetBool("IsDucking", true);
-        playerCollider.size = new Vector2(playerCollider.size.x, 2f);
-        playerCollider.offset = new Vector2(playerCollider.offset.x, -1.3f);
+        // Shorter collider, bottom kept at the feet
+        float height = defaultColliderSize.y * duckHeight;
+        float bottom = defaultColliderOffset.y - defaultColliderSize.y * 0.5f;
+        playerCollider.size = new Vector2(defaultColliderSize.x, height);
+        playerCollider.offset = new Vector2(defaultColliderOffset.x, bottom + height * 0.5f);
     }
 
     protected void StopDucking()
@@ -387,7 +455,7 @@ public class Movement : MonoBehaviour
         isChargingSuperJump = false;
         duckTime = 0f;
         animator.SetBool("IsDucking", false);
-        animator.SetBool("CanSuperJump", false);
+        if (HasSuperJump) animator.SetBool("CanSuperJump", false);
         playerCollider.size = defaultColliderSize;
         playerCollider.offset = defaultColliderOffset;
     }
@@ -443,6 +511,11 @@ public class Movement : MonoBehaviour
             isUppercutting = false;
             uppercutHitbox.SetActive(false);
         }
+        if (isKicking)
+        {
+            isKicking = false;
+            if (kickHitbox != null) kickHitbox.SetActive(false);
+        }
 
         // ✅ Reset speed to base
         runSpeed = baseRunSpeed;
@@ -493,6 +566,38 @@ public class Movement : MonoBehaviour
 
         uppercutHitbox.SetActive(false);
         uppercutHitSomething = false;
+    }
+
+    public void EndKick()
+    {
+        isKicking = false;
+
+        // Only add back if we actually subtracted
+        if (runSpeed < baseRunSpeed)
+            runSpeed = Mathf.Min(runSpeed + kickSpeedReduction, baseRunSpeed);
+
+        if (kickHitbox != null) kickHitbox.SetActive(false);
+        kickHitSomething = false;
+    }
+
+    // Kick animation events
+    public void ActivateKickHitbox()
+    {
+        if (kickHitbox != null) kickHitbox.SetActive(true);
+    }
+
+    public void DeactivateKickHitbox()
+    {
+        if (kickHitbox != null) kickHitbox.SetActive(false);
+    }
+
+    public virtual void OnKickHit()
+    {
+        if (!kickHitSomething)
+        {
+            kickHitSomething = true;
+            soundEffects?.PlayPunch();
+        }
     }
     /// <summary>Called when the player gets stunned or loses: subclasses stop their own moves here.</summary>
     protected virtual void OnStunned() { }
@@ -565,6 +670,7 @@ public class Movement : MonoBehaviour
                     {
                         EndUppercut();
                     }
+                    if (isKicking) EndKick();
                 }
             }
         }
@@ -615,6 +721,7 @@ public class Movement : MonoBehaviour
         {
             EndUppercut();
         }
+        if (isKicking) EndKick();
         return true;
     }
 
@@ -660,6 +767,42 @@ public class Movement : MonoBehaviour
             animator.SetBool("IsJumping", false);
             animator.SetBool("IsSuperJumping", false);
         }
+    }
+
+    // Standing on an enemy (Ball Devil's head, any future enemy or boss body) counts as ground, so you can jump off it.
+    // The enemy may be moving up and down, so the check uses the speed relative to it instead of "not moving".
+    protected void SyncEnemyFooting()
+    {
+        if (isOnGround || groundCheckCooldown > 0f || !IsStandingOnEnemy()) return;
+
+        isOnGround = true;
+        if (animator.GetBool("IsJumping") || animator.GetBool("IsSuperJumping") || superJumping)
+        {
+            superJumping = false;
+            animator.SetBool("IsJumping", false);
+            animator.SetBool("IsSuperJumping", false);
+        }
+    }
+
+    /// <summary>A living enemy's solid body right under the feet, and not moving away from it upward.</summary>
+    protected bool IsStandingOnEnemy()
+    {
+        if (playerCollider == null) return false;
+        Bounds feet = playerCollider.bounds;
+        Vector2 center = new Vector2(feet.center.x, feet.min.y - 0.05f);
+        Vector2 size = new Vector2(feet.size.x * 0.9f, 0.12f);
+
+        foreach (Collider2D col in Physics2D.OverlapBoxAll(center, size, 0f))
+        {
+            if (col == null || col.isTrigger) continue;
+            EnemyBase enemy = col.GetComponentInParent<EnemyBase>();
+            if (enemy == null || enemy.IsDefeated) continue;
+            if (col.bounds.max.y > feet.min.y + 0.15f) continue; // Beside it, not on top
+
+            float enemySpeedY = col.attachedRigidbody != null ? col.attachedRigidbody.velocity.y : 0f;
+            if (rb.velocity.y - enemySpeedY <= 0.1f) return true;
+        }
+        return false;
     }
 
     /// <summary>A solid platform right under the feet (its top at the feet, not above them).</summary>
@@ -753,6 +896,7 @@ public class Movement : MonoBehaviour
                     {
                         EndUppercut();
                     }
+                    if (isKicking) EndKick();
                 }
             }
         }
@@ -776,6 +920,21 @@ public class Movement : MonoBehaviour
             }
         }
     }
+    /// <summary>Ends the run now (e.g. sent back for running too far ahead with too little stamina).</summary>
+    public void ForceGameOver() => TriggerGameOver();
+
+    /// <summary>Puts the player at a spot at once (sent back for running too far ahead), standing still.</summary>
+    public virtual void TeleportTo(Vector3 position)
+    {
+        rb.velocity = Vector2.zero;
+        rb.position = position;
+        transform.position = position;
+        superJumping = false;
+        isOnGround = false;
+        currentPlatformRb = null;
+        animator.SetBool("IsSuperJumping", false);
+    }
+
     protected void TriggerGameOver()
     {
         Debug.Log("Game Over - Insufficient stamina!");

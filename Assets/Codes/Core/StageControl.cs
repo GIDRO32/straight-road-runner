@@ -231,7 +231,7 @@ public class StageControl : MonoBehaviour
         return WeightedRandom.Pick(enemyPool, e => e.prefab != null ? e.spawnWeight : 0f);
     }
 
-    // Used by BossDirector during boss fights
+    // Used by BossDirector during boss fights (not during Highway Run: enemies keep coming)
     public void SetEnemySpawningPaused(bool paused)
     {
         enemySpawningPaused = paused;
@@ -248,6 +248,19 @@ public class StageControl : MonoBehaviour
     // === MODIFY NotifyPlayerSpawned() ===
     public void NotifyPlayerSpawned()
     {
+        // Collectible Dust starts once the player is here (added automatically, no scene setup)
+        DustSpawner dust = GetComponent<DustSpawner>();
+        if (dust == null) dust = gameObject.AddComponent<DustSpawner>();
+        dust.Begin(this);
+
+        // Seconds alive count toward the "Survive" task
+        SurvivalTimer survival = GetComponent<SurvivalTimer>();
+        if (survival == null) survival = gameObject.AddComponent<SurvivalTimer>();
+        survival.Begin();
+
+        // Touch controls on phones (built in code; nothing on PC)
+        TouchControls.Create(GameSession.SelectedCharacter);
+
         playerSpawned = true;
         enemyTimer = 0f;
         firstEnemySpawned = false;   // RESET on new game
@@ -255,7 +268,7 @@ public class StageControl : MonoBehaviour
     }
     void HandlePlatformSpawning()
     {
-        platformTimer += Time.deltaTime;
+        platformTimer += Time.deltaTime * WorldSpeed.SpawnRateMultiplier; // Faster during Highway Run, so the gaps stay the same
         if (platformTimer >= platformSpawnInterval)
         {
             int count = Random.Range(minPlatformsCount, maxPlatformsCount);

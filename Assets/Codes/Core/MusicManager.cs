@@ -9,6 +9,8 @@ using System.IO;
 /// Plays every song in a StreamingAssets folder as a shuffled playlist.
 /// When the playlist ends it is reshuffled, and the new first song is never the one that just played.
 /// Volume comes from the saved setting (VolumeSettings), so it survives new songs and scene changes.
+/// On Android, StreamingAssets is packed inside the app and can't be listed, so the songs come from
+/// StreamingAssets/music_index.txt instead (written automatically on every build, see MusicIndexBuilder).
 /// </summary>
 public class MusicManager : MonoBehaviour
 {
@@ -58,6 +60,9 @@ public class MusicManager : MonoBehaviour
     /// Argument: the folder it came from. BossDirector starts boss fights on it.
     /// </summary>
     public event System.Action<string> TrackFinished;
+
+    /// <summary>List of every song file under StreamingAssets (relative paths, one per line). Written on build.</summary>
+    public const string IndexFileName = "music_index.txt";
 
     void Awake()
     {
@@ -208,16 +213,19 @@ public class MusicManager : MonoBehaviour
         playlist.Clear();
         playlistIndex = 0;
 
-        if (!Directory.Exists(fullPath))
+        if (Directory.Exists(fullPath))
         {
-            Debug.LogWarning($"MusicManager: Music folder not found: {fullPath}");
-            isLoading = false;
-            yield break;
+            foreach (string format in supportedFormats)
+            {
+                trackPaths.AddRange(Directory.GetFiles(fullPath, "*" + format));
+            }
         }
-
-        foreach (string format in supportedFormats)
+        else
         {
-            trackPaths.AddRange(Directory.GetFiles(fullPath, "*" + format));
+            // Android: the folder is inside the app, read the song list instead
+            yield return LoadTracksFromIndex();
+            if (trackPaths.Count == 0)
+                Debug.LogWarning($"MusicManager: No songs found for {musicFolder} (folder: {fullPath}, index: {IndexFileName})");
         }
 
         if (trackPaths.Count == 0)
@@ -229,6 +237,43 @@ public class MusicManager : MonoBehaviour
         yield return PlayNextTrackAsync(NextTrackPath());
 
         isLoading = false;
+    }
+
+    private IEnumerator LoadTracksFromIndex()
+    {
+        string root = Application.streamingAssetsPath;
+        string indexUrl = root.Contains("://") ? root + "/" + IndexFileName : "file://" + Path.Combine(root, IndexFileName);
+
+        using (UnityWebRequest www = UnityWebRequest.Get(indexUrl))
+        {
+            yield return www.SendWebRequest();
+            if (www.result != UnityWebRequest.Result.Success) yield break;
+
+            string folder = musicFolder.Replace('\\', '/').Trim('/') + "/";
+            foreach (string raw in www.downloadHandler.text.Split('\n'))
+            {
+                string line = raw.Trim();
+                if (!line.StartsWith(folder, System.StringComparison.OrdinalIgnoreCase)) continue;
+                if (line.IndexOf('/', folder.Length) >= 0) continue; // Only this folder, not its subfolders
+                if (!IsSupported(line)) continue;
+                trackPaths.Add(root + "/" + EscapePath(line));
+            }
+        }
+    }
+
+    private bool IsSupported(string file)
+    {
+        foreach (string format in supportedFormats)
+            if (file.EndsWith(format, System.StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
+    // Spaces and brackets in song names have to be escaped inside a URL
+    private static string EscapePath(string relativePath)
+    {
+        string[] parts = relativePath.Split('/');
+        for (int i = 0; i < parts.Length; i++) parts[i] = System.Uri.EscapeDataString(parts[i]);
+        return string.Join("/", parts);
     }
 
     private string NextTrackPath()
@@ -271,7 +316,7 @@ public class MusicManager : MonoBehaviour
         isLoadingTrack = true;
         isPaused = false;
 
-        string uri = "file://" + path;
+        string uri = path.Contains("://") ? path : "file://" + path; // Android paths are already URLs
         AudioType audioType = GetAudioType(path);
 
         using (UnityWebRequest www = UnityWebRequestMultimedia.GetAudioClip(uri, audioType))
@@ -294,7 +339,7 @@ public class MusicManager : MonoBehaviour
             }
 
             currentTrack = DownloadHandlerAudioClip.GetContent(www);
-            currentTrack.name = Path.GetFileNameWithoutExtension(path);
+            currentTrack.name = Path.GetFileNameWithoutExtension(System.Uri.UnescapeDataString(path));
 
             musicSource.clip = currentTrack;
             ApplyVolume();

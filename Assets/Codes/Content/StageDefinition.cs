@@ -47,6 +47,10 @@ public class StageDefinition : ContentDefinition
     [Header("Bosses")]
     public bool bossesEnabled = true;
 
+    [Header("Highway Run")]
+    [Tooltip("The Intense phase can be a Highway Run on this stage (see BossDirector)")]
+    public bool highwayEnabled = true;
+
     [Header("Leaderboard")]
     [Tooltip("Leaderboard id in the Unity Cloud dashboard. Empty = same as id.")]
     public string leaderboardId;

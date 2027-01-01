@@ -42,7 +42,7 @@ public static class CharacterSelectPanelBuilder
 
         ReadStyle(refs.canvas); // Before deleting anything, old panels are style sources
 
-        GetOpenButtonLayout(refs.mainMenu, existingButton, out Vector2 buttonPos, out Vector2 buttonSize, out string buttonLabel);
+        GetOpenButtonLayout(refs.mainMenu, existingButton, out Vector2 buttonAnchor, out Vector2 buttonPos, out Vector2 buttonSize, out string buttonLabel);
 
         if (existingPanel != null) Undo.DestroyObjectImmediate(existingPanel.gameObject);
         if (existingButton != null) Undo.DestroyObjectImmediate(existingButton.gameObject);
@@ -52,6 +52,7 @@ public static class CharacterSelectPanelBuilder
         Undo.RegisterCreatedObjectUndo(panel, "Create Character Select Panel");
 
         Button openButton = MakeButton(refs.mainMenu, OpenButtonName, buttonLabel, buttonPos, buttonSize, 50);
+        PinTo(openButton.gameObject, buttonAnchor, buttonPos);
         UnityEventTools.AddPersistentListener(openButton.onClick, panelManager.OpenPanel);
         Undo.RegisterCreatedObjectUndo(openButton.gameObject, "Create Character Button");
 
@@ -64,13 +65,14 @@ public static class CharacterSelectPanelBuilder
 
     // Rebuild: keep the user's placement. First build: left of the Stage button, same size.
     private static void GetOpenButtonLayout(Transform mainMenu, Transform existingButton,
-        out Vector2 pos, out Vector2 size, out string label)
+        out Vector2 anchor, out Vector2 pos, out Vector2 size, out string label)
     {
         label = "Character";
 
         if (existingButton != null)
         {
             var rect = existingButton.GetComponent<RectTransform>();
+            anchor = rect.anchorMin;
             pos = rect.anchoredPosition;
             size = rect.sizeDelta;
             TMP_Text text = existingButton.GetComponentInChildren<TMP_Text>(true);
@@ -82,11 +84,13 @@ public static class CharacterSelectPanelBuilder
         if (stageButton != null)
         {
             var rect = stageButton.GetComponent<RectTransform>();
+            anchor = rect.anchorMin;
             size = rect.sizeDelta;
             pos = rect.anchoredPosition - new Vector2(size.x + ButtonGap, 0f);
         }
         else
         {
+            anchor = StageSelectPanelBuilder.OpenButtonAnchor;
             size = StageSelectPanelBuilder.OpenButtonSize;
             pos = StageSelectPanelBuilder.OpenButtonPos - new Vector2(size.x + ButtonGap, 0f);
         }

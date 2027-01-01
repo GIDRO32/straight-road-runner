@@ -13,6 +13,8 @@ using UnityEngine.UI;
 public static class MenuUiKit
 {
     public static readonly Vector2 Center = new Vector2(0.5f, 0.5f);
+    public static readonly Vector2 TopRight = new Vector2(1f, 1f);
+    public static readonly Vector2 BottomRight = new Vector2(1f, 0f);
     public static readonly Vector2 FrameSize = new Vector2(1600, 900);
     public static readonly Color Gold = new Color(1f, 0.82f, 0.3f, 1f);
     public static readonly Color DarkPanel = new Color(0f, 0f, 0f, 0.35f);
@@ -138,7 +140,7 @@ public static class MenuUiKit
         }
         else
         {
-            SetRect(root, Center, Center, Vector2.zero, new Vector2(1920, 1080));
+            SetRect(root, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(780, 320)); // Covers the screen on any aspect ratio
         }
 
         Image settingsBg = settingsPanel != null ? settingsPanel.GetComponent<Image>() : null;
@@ -399,6 +401,16 @@ public static class MenuUiKit
         rect.pivot = Center;
         rect.anchoredPosition = pos;
         rect.sizeDelta = size;
+        return rect;
+    }
+
+    /// <summary>Pins an element to one point of its parent (e.g. a screen corner), pos measured from there.
+    /// Corner elements stay in the corner on phones and tablets alike.</summary>
+    public static RectTransform PinTo(GameObject go, Vector2 anchor, Vector2 pos)
+    {
+        var rect = go.GetComponent<RectTransform>();
+        rect.anchorMin = rect.anchorMax = anchor;
+        rect.anchoredPosition = pos;
         return rect;
     }
 

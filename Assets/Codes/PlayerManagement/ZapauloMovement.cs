@@ -2,12 +2,14 @@ using UnityEngine;
 
 /// <summary>
 /// Zapaulo's moveset. Put this on Zapaulo's prefab instead of Movement.
-/// Keeps Run, Jump, Punch (Z) and Uppercut (X) from Movement; has no Super Run, Duck, Super Jump or Air Dash.
-/// - Aggressive Scratching (hold Shift): all-around hitbox, drains stamina per second.
-/// - Platform Grasp (hold C): pulls Zapaulo onto the nearest platform above him, drains stamina per second.
+/// Keeps Run, Jump, Duck (S / D-Pad Down), Punch (Z), Uppercut (X) and Low Kick (C) from Movement;
+/// has no Super Run, Super Jump or Air Dash.
+/// - Aggressive Scratching (hold Shift / hold a finger on the screen): all-around hitbox, drains stamina per second.
+/// - Platform Grasp (hold V / hold two fingers on the screen): pulls Zapaulo onto the nearest platform above him,
+///   drains stamina per second.
 ///
 /// Animator parameters used on top of Movement's (XSpeed, YHeight, IsJumping, IsStunned, TriggerPunch, TriggerUppercut):
-/// IsScratching (bool), IsGrasping (bool).
+/// TriggerKick, IsDucking (bool), IsScratching (bool), IsGrasping (bool).
 /// </summary>
 public class ZapauloMovement : Movement
 {
@@ -20,7 +22,7 @@ public class ZapauloMovement : Movement
     public float scratchHitInterval = 0.25f;
 
     [Header("Platform Grasp (hold)")]
-    public KeyCode graspKey = KeyCode.C;
+    public KeyCode graspKey = KeyCode.V;
     public float graspStaminaPerSecond = 70f;
     [Tooltip("How far away a platform can be grabbed")]
     public float graspRange = 12f;
@@ -54,11 +56,19 @@ public class ZapauloMovement : Movement
     {
         if (isStunned) return;
 
-        float horizontalInput = ReadHorizontalInput();
-        FlipSprite(horizontalInput);
-
         HandleGrasp();
         if (isGrasping) return; // Nothing else while being pulled up
+
+        // Ducking: nothing else (no moving, jumping or attacks) until he stands up
+        HandleDuckAndSuperJump();
+        if (isDucking)
+        {
+            StopScratching();
+            return;
+        }
+
+        float horizontalInput = ReadHorizontalInput();
+        FlipSprite(horizontalInput);
 
         HandleJump(horizontalInput);
         HandleAttacks();
@@ -67,6 +77,9 @@ public class ZapauloMovement : Movement
 
     // No punching or uppercutting in the middle of a scratch or grasp
     protected override bool CanAttack => base.CanAttack && !isScratching && !isGrasping;
+
+    // Ducks, but has no Super Jump
+    protected override bool HasSuperJump => false;
 
     protected override void FixedUpdate()
     {
@@ -83,7 +96,8 @@ public class ZapauloMovement : Movement
 
     private void HandleScratching()
     {
-        bool wantsToScratch = Input.GetKey(scratchKey) && !isPunching && !isUppercutting && HasStamina;
+        bool scratchHeld = Input.GetKey(scratchKey) || GameInput.Held(GameControl.Hold);
+        bool wantsToScratch = scratchHeld && !IsAttacking && HasStamina;
 
         if (wantsToScratch && !isScratching) StartScratching();
         else if (!wantsToScratch && isScratching) StopScratching();
@@ -138,13 +152,14 @@ public class ZapauloMovement : Movement
     {
         if (!isGrasping)
         {
-            if (Input.GetKeyDown(graspKey) && HasStamina)
+            if ((Input.GetKeyDown(graspKey) || GameInput.Pressed(GameControl.TwoFingerHold)) && HasStamina)
                 TryStartGrasp();
             return;
         }
 
         // Let go, out of stamina, or the platform broke / scrolled away: stop where he is and fall
-        if (!Input.GetKey(graspKey) || !HasStamina || graspTarget == null || !graspTarget.enabled)
+        bool graspHeld = Input.GetKey(graspKey) || GameInput.Held(GameControl.TwoFingerHold);
+        if (!graspHeld || !HasStamina || graspTarget == null || !graspTarget.enabled)
         {
             CancelGrasp();
             return;
@@ -162,6 +177,8 @@ public class ZapauloMovement : Movement
         StopScratching();
         if (isPunching) EndPunch();
         if (isUppercutting) EndUppercut();
+        if (isKicking) EndKick();
+        if (isDucking) StopDucking();
 
         isGrasping = true;
         graspTarget = target;
@@ -182,6 +199,12 @@ public class ZapauloMovement : Movement
         rb.velocity = Vector2.zero;
         isOnGround = false;
         animator.SetBool("IsJumping", true); // Falling; cleared again on landing
+    }
+
+    public override void TeleportTo(Vector3 position)
+    {
+        if (isGrasping) StopGrasp();
+        base.TeleportTo(position);
     }
 
     private void StopGrasp()

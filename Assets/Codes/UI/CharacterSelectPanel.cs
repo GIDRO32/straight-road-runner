@@ -50,8 +50,13 @@ public class CharacterSelectPanel : MonoBehaviour
     [Header("Texts")]
     public string noBioText = "No bio yet.";
     public string noMovesText = "No moves listed yet.";
-    [Tooltip("{0} = move name, {1} = input")]
-    public string moveNameFormat = "{0}  <color=#FFD04D>[{1}]</color>";
+
+    [Header("Moveset Controls")]
+    [Tooltip("Label before the keyboard controls of a move")]
+    public string pcLabel = "PC";
+    [Tooltip("Label before the touch controls of a move")]
+    public string mobileLabel = "Mobile";
+    public Color controlsLabelColor = new Color(1f, 0.82f, 0.3f, 1f);
 
     [Header("Confirm")]
     [Tooltip("Optional: closes the panel (the selection is already saved on click). Unlocks locked characters.")]
@@ -309,6 +314,7 @@ public class CharacterSelectPanel : MonoBehaviour
         Add(statRowTemplate).Set(label, value);
     }
 
+    // Each move: [Icon] Name / Description / PC: keys / Mobile: gesture or button
     private void FillMoveset()
     {
         bool any = false;
@@ -318,18 +324,31 @@ public class CharacterSelectPanel : MonoBehaviour
             {
                 if (move == null) continue;
 
-                string title = string.IsNullOrEmpty(move.input)
-                    ? move.moveName
-                    : string.Format(moveNameFormat, move.moveName, move.input);
-
                 ContentEntryView row = Add(moveEntryTemplate);
-                row.Set(title, move.icon, move.description);
+                row.Set(move.moveName, move.icon, MoveDetails(move));
                 if (row.icon != null) row.icon.gameObject.SetActive(move.icon != null);
                 any = true;
             }
         }
 
         if (!any) AddText(emptyTextTemplate, noMovesText);
+    }
+
+    private string MoveDetails(MoveInfo move)
+    {
+        var sb = new System.Text.StringBuilder();
+        if (!string.IsNullOrWhiteSpace(move.description)) sb.Append(move.description.Trim());
+        AppendControls(sb, pcLabel, move.pcInput);
+        AppendControls(sb, mobileLabel, move.mobileInput);
+        return sb.ToString();
+    }
+
+    private void AppendControls(System.Text.StringBuilder sb, string label, string input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return;
+        if (sb.Length > 0) sb.Append('\n');
+        sb.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(controlsLabelColor)).Append('>')
+          .Append(label).Append(":</color> ").Append(input.Trim());
     }
 
     private T Add<T>(T template) where T : Component
